@@ -56,15 +56,15 @@ const SUPPLIER_NAV: NavGroup[] = [
   },
 ];
 
-const PUNE_LOCALITIES: Record<string, [number, number]> = {
-  Wakad: [18.5987, 73.761],
-  Hinjewadi: [18.5913, 73.7389],
-  Bhosari: [18.6298, 73.8475],
-  Chakan: [18.7606, 73.8636],
-  'Market Yard, Gultekdi': [18.4896, 73.8698],
-  Kothrud: [18.5074, 73.8077],
-  Hadapsar: [18.5089, 73.9259],
-  Talegaon: [18.7376, 73.6758],
+const BLR_LOCALITIES: Record<string, [number, number]> = {
+  Indiranagar: [12.9719, 77.6412],
+  Koramangala: [12.9352, 77.6245],
+  'Peenya Industrial Area': [13.0285, 77.5197],
+  'Yeshwanthpur APMC': [13.0225, 77.5504],
+  'KR Market': [12.9634, 77.5762],
+  Whitefield: [12.9698, 77.75],
+  'Electronic City': [12.8452, 77.6602],
+  Doddaballapur: [13.2927, 77.5389],
 };
 
 function SupplierShell({ title, children }: { title: string; children: React.ReactNode }) {
@@ -267,8 +267,8 @@ export function SupplierWasteProfilePage() {
     subcategory: '',
     typicalQuantityKg: '300',
     frequency: 'DAILY',
-    locality: 'Wakad',
-    city: 'PCMC',
+    locality: 'Indiranagar',
+    city: 'Bangalore',
     storageConditions: 'Covered 120L HDPE bins',
     segregationPractices: 'Two-bin kitchen segregation',
     knownContamination: 'None declared',
@@ -277,7 +277,7 @@ export function SupplierWasteProfilePage() {
 
   const mutation = useMutation({
     mutationFn: () => {
-      const coords = PUNE_LOCALITIES[form.locality] ?? [18.5987, 73.761];
+      const coords = BLR_LOCALITIES[form.locality] ?? [12.9719, 77.6412];
       return apiFetch('/supplier/waste-profiles', {
         method: 'POST',
         body: JSON.stringify({
@@ -345,13 +345,13 @@ export function SupplierWasteProfilePage() {
             </select>
           </div>
           <div>
-            <label className="block text-[12px] font-medium text-[#525252]">Locality (Pune/PCMC)</label>
+            <label className="block text-[12px] font-medium text-[#525252]">Locality (Bangalore)</label>
             <select
               value={form.locality}
               onChange={(e) => setForm({ ...form, locality: e.target.value })}
               className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
             >
-              {Object.keys(PUNE_LOCALITIES).map((loc) => (
+              {Object.keys(BLR_LOCALITIES).map((loc) => (
                 <option key={loc} value={loc}>
                   {loc}
                 </option>
@@ -472,13 +472,13 @@ export function SupplierListingsPage() {
     commercialPreference: 'OPEN_TO_NEGOTIATION',
     expectedPricePerKgInr: '',
     collectionPreference: 'PLANT_PICKUP',
-    locality: 'Wakad',
-    city: 'PCMC',
+    locality: 'Indiranagar',
+    city: 'Bangalore',
   });
 
   const createMutation = useMutation({
     mutationFn: () => {
-      const coords = PUNE_LOCALITIES[form.locality] ?? [18.5987, 73.761];
+      const coords = BLR_LOCALITIES[form.locality] ?? [12.9719, 77.6412];
       return apiFetch('/supplier/listings', {
         method: 'POST',
         body: JSON.stringify({
@@ -532,7 +532,7 @@ export function SupplierListingsPage() {
               required
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="e.g. Daily Segregated Hotel Kitchen Waste — Wakad"
+              placeholder="e.g. Daily Segregated Hotel Kitchen Waste — Indiranagar"
               className="mt-1 h-9 w-full rounded-lg border border-black/12 px-3 text-[13px]"
             />
           </div>
@@ -592,7 +592,7 @@ export function SupplierListingsPage() {
               onChange={(e) => setForm({ ...form, locality: e.target.value })}
               className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
             >
-              {Object.keys(PUNE_LOCALITIES).map((loc) => (
+              {Object.keys(BLR_LOCALITIES).map((loc) => (
                 <option key={loc} value={loc}>
                   {loc}
                 </option>
@@ -803,7 +803,7 @@ export function SupplierDiscoverPlantsPage() {
         <div className="mt-6 rounded-xl border border-[#b45309]/25 bg-[#fef6e7] p-6">
           <h3 className="text-[16px] font-medium text-[#171717]">No matching plant requirements right now</h3>
           <p className="mt-1 text-[13px] text-[#525252]">
-            No active verified plant currently matches this category, batch size, and radius. Request an assisted matching callback from our Pune/PCMC desk.
+            No active verified plant currently matches this category, batch size, and radius. Request an assisted matching callback from our Bangalore desk.
           </p>
           <Link
             to="/contact"
@@ -1401,7 +1401,7 @@ export function SupplierReferralsPage() {
         <div className="rounded-xl border border-black/[0.08] bg-white p-5 lg:col-span-5">
           <h2 className="text-[16px] font-medium text-[#171717]">Share referral link</h2>
           <p className="mt-1 text-[13px] text-[#737373]">
-            Invite nearby commercial kitchens, mandis, or food units in Pune and PCMC.
+            Invite nearby commercial kitchens, mandis, or food units in Bangalore.
           </p>
           <div className="mt-4 rounded-lg border border-black/10 bg-[#fafafa] p-3 font-mono-tabular text-[13px]">
             Code: <strong className="text-[#171717]">{data?.referralCode}</strong>
@@ -1475,9 +1475,9 @@ export function SupplierSupportSettingsPage({ mode }: { mode: 'support' | 'setti
       {mode === 'support' ? (
         <div className="space-y-4">
           <div className="rounded-xl border border-black/[0.08] bg-white p-5">
-            <h2 className="text-[16px] font-medium text-[#171717]">Pune / PCMC Support Desk</h2>
+            <h2 className="text-[16px] font-medium text-[#171717]">Bangalore Support Desk</h2>
             <p className="mt-1 text-[13px] text-[#525252]">
-              Phone: <span className="font-mono-tabular">+91 20 6700 1100</span> · Email: support@biosetu.in
+              Phone: <span className="font-mono-tabular">+91 80 4100 1100</span> · Email: support@wasteinenergyout.in
             </p>
           </div>
           <div className="rounded-xl border border-black/[0.08] bg-white p-5">

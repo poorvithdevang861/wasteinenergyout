@@ -64,9 +64,9 @@ describe('computeFinancialSettlement', () => {
 });
 
 describe('haversineDistanceKm', () => {
-  it('measures Wakad to Chakan corridor around 18-24 km', () => {
-    const dist = haversineDistanceKm(18.5987, 73.761, 18.7606, 73.8636);
-    expect(dist).toBeGreaterThan(15);
-    expect(dist).toBeLessThan(26);
+  it('measures Indiranagar to Peenya corridor around 12-18 km', () => {
+    const dist = haversineDistanceKm(12.9719, 77.6412, 13.0285, 77.5197);
+    expect(dist).toBeGreaterThan(10);
+    expect(dist).toBeLessThan(20);
   });
 });

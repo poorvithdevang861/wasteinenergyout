@@ -285,13 +285,13 @@ export async function runSeed(): Promise<void> {
 
     // Check if pilot seed orgs already exist
     const existingSeed = await client.query(
-      `SELECT id FROM users WHERE email = 'admin@biosetu.in'`,
+      `SELECT id FROM users WHERE email = 'admin@wasteinenergyout.in'`,
     );
     if (existingSeed.rowCount && existingSeed.rowCount > 0) {
       return;
     }
 
-    const demoPasswordHash = await bcrypt.hash('BioSetu@2026', 10);
+    const demoPasswordHash = await bcrypt.hash('WasteInEnergyOut@2026', 10);
 
     // 3. Seed Users (Dev/Seed Demo Accounts)
     const createUser = async (fullName: string, email: string, phone: string) => {
@@ -303,18 +303,18 @@ export async function runSeed(): Promise<void> {
       return res.rows[0].id;
     };
 
-    const adminUserId = await createUser('Ananya Deshmukh', 'admin@biosetu.in', '+912067001101');
-    const fieldOpsUserId = await createUser('Rohan Kulkarni', 'ops@biosetu.in', '+912067001102');
-    const plant1UserId = await createUser('Vikram Joshi', 'chakan.plant@biosetu.in', '+919822011001');
-    const plant2UserId = await createUser('Sneha Patil', 'bhosari.plant@biosetu.in', '+919822011002');
-    const supplier1UserId = await createUser('Mahesh Shinde', 'hotel.wakad@biosetu.in', '+919822022001');
-    const supplier2UserId = await createUser('Priya Jagtap', 'mandi.gultekdi@biosetu.in', '+919822022002');
-    const supplier3UserId = await createUser('Nitin Gokhale', 'dairy.talegaon@biosetu.in', '+919822022003');
+    const adminUserId = await createUser('Ananya Rao', 'admin@wasteinenergyout.in', '+918041001101');
+    const fieldOpsUserId = await createUser('Rohan Gowda', 'ops@wasteinenergyout.in', '+918041001102');
+    const plant1UserId = await createUser('Vikram Hegde', 'peenya.plant@wasteinenergyout.in', '+919845011001');
+    const plant2UserId = await createUser('Sneha Nair', 'doddaballapur.plant@wasteinenergyout.in', '+919845011002');
+    const supplier1UserId = await createUser('Mahesh Gowda', 'indiranagar.hotel@wasteinenergyout.in', '+919845022001');
+    const supplier2UserId = await createUser('Priya Shetty', 'apmc.yeshwanthpur@wasteinenergyout.in', '+919845022002');
+    const supplier3UserId = await createUser('Nitin Murthy', 'dairy.doddaballapur@wasteinenergyout.in', '+919845022003');
 
     // Platform org
     const platformOrgRes = await client.query<{ id: string }>(
       `INSERT INTO organizations (name, org_type, city, verification_status, referral_code, created_by_user_id)
-       VALUES ('BioSetu Pune Operations', 'PLATFORM', 'Pune', 'VERIFIED', 'BIOSETU-OPS', $1) RETURNING id`,
+       VALUES ('WasteInEnergyOut Bangalore Operations', 'PLATFORM', 'Bangalore', 'VERIFIED', 'WIEO-BLR', $1) RETURNING id`,
       [adminUserId],
     );
     const platformOrgId = platformOrgRes.rows[0].id;
@@ -323,7 +323,7 @@ export async function runSeed(): Promise<void> {
       [platformOrgId, adminUserId, roleIds.get('PLATFORM_ADMIN'), fieldOpsUserId, roleIds.get('FIELD_OPS')],
     );
 
-    // 4. Seed Plants in Pune / PCMC Corridor
+    // 4. Seed Plants in Bangalore Corridor
     const createPlant = async (opts: {
       orgName: string;
       userId: string;
@@ -359,7 +359,7 @@ export async function runSeed(): Promise<void> {
         await client.query(
           `INSERT INTO organization_badges (organization_id, badge, explanation, verified_by_user_id)
            VALUES ($1, $2::badge_type, $3, $4)`,
-          [orgId, badge, `${badge.replaceAll('_', ' ').toLowerCase()} confirmed during Pune pilot onboarding`, adminUserId],
+          [orgId, badge, `${badge.replaceAll('_', ' ').toLowerCase()} confirmed during Bangalore pilot onboarding`, adminUserId],
         );
       }
 
@@ -418,14 +418,14 @@ export async function runSeed(): Promise<void> {
       return { orgId, plantId, reqId };
     };
 
-    const chakanPlant = await createPlant({
-      orgName: 'Sahyadri CBG Chakan Unit',
+    const peenyaPlant = await createPlant({
+      orgName: 'Cauvery CBG Peenya Unit',
       userId: plant1UserId,
-      city: 'PCMC',
-      locality: 'Chakan MIDC Phase II',
-      address: 'Plot E-42, Chakan MIDC Phase II, Khed, Pune 410501',
-      lat: 18.7606,
-      lng: 73.8636,
+      city: 'Bangalore',
+      locality: 'Peenya Industrial Area',
+      address: 'Plot 48, Peenya Industrial Area Phase II, Bengaluru 560058',
+      lat: 13.0285,
+      lng: 77.5197,
       capacityKg: 18000,
       radiusKm: 45,
       plantType: 'CBG',
@@ -442,23 +442,23 @@ export async function runSeed(): Promise<void> {
         { slug: 'fruit-vegetable-waste', minBatch: 200, maxContam: 4, seg: 'Crate-free loose produce or lined drums' },
         { slug: 'food-processing-residues', minBatch: 300, maxContam: 2, seg: 'Pumpable pulp or sealed IBC totes' },
       ],
-      reqTitle: 'Daily Segregated Kitchen & Produce Feedstock — Chakan',
+      reqTitle: 'Daily Segregated Kitchen & Produce Feedstock — Peenya',
       reqModel: 'PAID_SUPPLY',
       rateInr: 1.8,
       collectionMethod: 'PLANT_PICKUP',
-      refCode: 'PLANT-CHAKAN',
+      refCode: 'PLANT-PEENYA',
     });
 
-    const bhosariPlant = await createPlant({
-      orgName: 'Indrayani Bio-Energy Bhosari',
+    await createPlant({
+      orgName: 'Nandi Bio-Energy Doddaballapur',
       userId: plant2UserId,
-      city: 'PCMC',
-      locality: 'Bhosari MIDC',
-      address: 'Sector 7, Bhosari Industrial Area, Pimpri-Chinchwad 411026',
-      lat: 18.6298,
-      lng: 73.8475,
+      city: 'Bangalore',
+      locality: 'Doddaballapur Industrial Area',
+      address: 'Plot 19, KIADB Industrial Area, Doddaballapur, Bengaluru Rural 561203',
+      lat: 13.2927,
+      lng: 77.5389,
       capacityKg: 10000,
-      radiusKm: 30,
+      radiusKm: 45,
       plantType: 'BIOGAS',
       hours: '07:00 - 19:00 IST (Daily)',
       badges: ['CONTACT_VERIFIED', 'BUSINESS_VERIFIED', 'LOCATION_VERIFIED', 'DOCUMENTS_REVIEWED'],
@@ -467,14 +467,14 @@ export async function runSeed(): Promise<void> {
         { slug: 'animal-related-feedstock', minBatch: 250, maxContam: 5, seg: 'Free from sand bedding and medical sharps' },
         { slug: 'agricultural-feedstock', minBatch: 300, maxContam: 4, seg: 'Chaffed under 50mm particle length' },
       ],
-      reqTitle: 'Mandi Produce & Dairy Slurry Intake — Bhosari',
+      reqTitle: 'APMC Produce & Dairy Slurry Intake — Doddaballapur',
       reqModel: 'FREE_SUPPLY',
       rateInr: 0,
       collectionMethod: 'PLANT_PICKUP',
-      refCode: 'PLANT-BHOSARI',
+      refCode: 'PLANT-NANDI',
     });
 
-    // 5. Seed Suppliers in Pune / PCMC
+    // 5. Seed Suppliers in Bangalore
     const createSupplier = async (opts: {
       orgName: string;
       userId: string;
@@ -517,7 +517,7 @@ export async function runSeed(): Promise<void> {
           await client.query(
             `INSERT INTO organization_badges (organization_id, badge, explanation, verified_by_user_id)
              VALUES ($1, $2::badge_type, $3, $4)`,
-            [orgId, badge, `Verified by Pune field ops`, adminUserId],
+            [orgId, badge, `Verified by Bangalore field ops`, adminUserId],
           );
         }
       }
@@ -591,75 +591,75 @@ export async function runSeed(): Promise<void> {
       return { orgId, supplierProfileId, listingId };
     };
 
-    const wakadHotel = await createSupplier({
-      orgName: 'Deccan Courtyard Hotel & Kitchen',
+    const indiranagarHotel = await createSupplier({
+      orgName: 'Garden City Courtyard Hotel',
       userId: supplier1UserId,
       businessType: 'HOTEL',
       motivation: 'RELIABLE_COLLECTION',
-      city: 'PCMC',
-      locality: 'Wakad',
-      lat: 18.5987,
-      lng: 73.761,
-      contactPerson: 'Mahesh Shinde',
+      city: 'Bangalore',
+      locality: 'Indiranagar',
+      lat: 12.9719,
+      lng: 77.6412,
+      contactPerson: 'Mahesh Gowda',
       verified: true,
       catSlug: 'food-waste',
       typicalKg: 350,
-      listingTitle: 'Daily Segregated Hotel Kitchen Organics — Wakad',
+      listingTitle: 'Daily Segregated Hotel Kitchen Organics — Indiranagar',
       listingKg: 280,
       pref: 'PAID_SUPPLY',
       expectedPrice: 1.5,
-      refCode: 'SUP-WAKAD',
+      refCode: 'SUP-INDIRANAGAR',
     });
 
     await createSupplier({
-      orgName: 'Gultekdi Fresh Produce Co-op',
+      orgName: 'Yeshwanthpur APMC Produce Co-op',
       userId: supplier2UserId,
       businessType: 'FRUIT_VEG_MARKET',
       motivation: 'PROVIDE_FREE',
-      city: 'Pune',
-      locality: 'Market Yard, Gultekdi',
-      lat: 18.4896,
-      lng: 73.8698,
-      contactPerson: 'Priya Jagtap',
+      city: 'Bangalore',
+      locality: 'Yeshwanthpur APMC',
+      lat: 13.0225,
+      lng: 77.5504,
+      contactPerson: 'Priya Shetty',
       verified: true,
       catSlug: 'fruit-vegetable-waste',
       typicalKg: 900,
-      listingTitle: 'Leafy Trim & Overripe Produce Culls — Gultekdi Mandi',
+      listingTitle: 'Leafy Trim & Overripe Produce Culls — Yeshwanthpur APMC',
       listingKg: 750,
       pref: 'FREE_SUPPLY',
-      refCode: 'SUP-MANDI',
+      refCode: 'SUP-APMC',
     });
 
     await createSupplier({
-      orgName: 'Maval Dairy & Fodder Farm',
+      orgName: 'Nandini Valley Dairy Farm',
       userId: supplier3UserId,
       businessType: 'DAIRY',
       motivation: 'SELL_WASTE',
-      city: 'Pune',
-      locality: 'Talegaon Dabhade',
-      lat: 18.7376,
-      lng: 73.6758,
-      contactPerson: 'Nitin Gokhale',
+      city: 'Bangalore',
+      locality: 'Doddaballapur',
+      lat: 13.2927,
+      lng: 77.5389,
+      contactPerson: 'Nitin Murthy',
       verified: false,
       catSlug: 'animal-related-feedstock',
       typicalKg: 1200,
-      listingTitle: 'Daily Cattle Shed Slurry & Fodder Rejects — Talegaon',
+      listingTitle: 'Daily Cattle Shed Slurry & Fodder Rejects — Doddaballapur',
       listingKg: 1000,
       pref: 'OPEN_TO_NEGOTIATION',
-      refCode: 'SUP-MAVAL',
+      refCode: 'SUP-DAIRY',
     });
 
-    // 6. Seed 1 completed supply chain transaction (Wakad Hotel -> Chakan CBG Plant)
+    // 6. Seed 1 completed supply chain transaction (Indiranagar Hotel -> Peenya CBG Plant)
     const offerRes = await client.query<{ id: string }>(
       `INSERT INTO procurement_offers
         (thread_id, listing_id, plant_profile_id, procurement_requirement_id, initiated_by_org_id, initiated_by_user_id, version, quantity_kg, frequency, commercial_model, price_per_kg_inr, collection_method, transport_fee_inr, transport_paid_by, contract_duration_days, quantity_tolerance_pct, quality_requirements, cancellation_conditions, status, expires_at, responded_by_user_id, responded_at)
        VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, 1, 1000, 'DAILY', 'PAID_SUPPLY', 1.80, 'PLANT_PICKUP', 450, 'PLANT', 30, 10, 'Segregated kitchen organics <3% contamination', '48 hours prior notice for schedule skip', 'ACCEPTED', NOW() + INTERVAL '7 days', $6, NOW() - INTERVAL '2 days')
        RETURNING id`,
       [
-        wakadHotel.listingId,
-        chakanPlant.plantId,
-        chakanPlant.reqId,
-        chakanPlant.orgId,
+        indiranagarHotel.listingId,
+        peenyaPlant.plantId,
+        peenyaPlant.reqId,
+        peenyaPlant.orgId,
         plant1UserId,
         supplier1UserId,
       ],
@@ -672,9 +672,9 @@ export async function runSeed(): Promise<void> {
        RETURNING id`,
       [
         offerRes.rows[0].id,
-        wakadHotel.supplierProfileId,
-        chakanPlant.plantId,
-        wakadHotel.listingId,
+        indiranagarHotel.supplierProfileId,
+        peenyaPlant.plantId,
+        indiranagarHotel.listingId,
         catIds.get('food-waste'),
       ],
     );
@@ -682,7 +682,7 @@ export async function runSeed(): Promise<void> {
     const colRes = await client.query<{ id: string }>(
       `INSERT INTO collection_orders
         (order_number, contract_id, scheduled_date, collection_method, assigned_party_name, vehicle_number, driver_phone, declared_kg, pickup_kg, pickup_confirmed_at, pickup_confirmed_by_user_id, status)
-       VALUES ('COL-2026-0001', $1, NOW() - INTERVAL '1 day', 'PLANT_PICKUP', 'Sahyadri CBG Fleet — Tempo MH-14-HG-4821', 'MH-14-HG-4821', '+919822099111', 1000, 990, NOW() - INTERVAL '22 hours', $2, 'INSPECTED')
+       VALUES ('COL-2026-0001', $1, NOW() - INTERVAL '1 day', 'PLANT_PICKUP', 'Cauvery CBG Fleet — Tempo KA-04-HG-4821', 'KA-04-HG-4821', '+919845099111', 1000, 990, NOW() - INTERVAL '22 hours', $2, 'INSPECTED')
        RETURNING id`,
       [contractRes.rows[0].id, supplier1UserId],
     );
@@ -690,7 +690,7 @@ export async function runSeed(): Promise<void> {
     const delRes = await client.query<{ id: string }>(
       `INSERT INTO delivery_records
         (collection_order_id, declared_kg, pickup_kg, receiving_kg, delivered_at, received_by_user_id, weighbridge_slip_ref, notes)
-       VALUES ($1, 1000, 990, 980, NOW() - INTERVAL '20 hours', $2, 'WB-CHK-88412', 'Weighed at Chakan gate 2')
+       VALUES ($1, 1000, 990, 980, NOW() - INTERVAL '20 hours', $2, 'WB-PNY-88412', 'Weighed at Peenya gate 2')
        RETURNING id`,
       [colRes.rows[0].id, plant1UserId],
     );
@@ -706,7 +706,7 @@ export async function runSeed(): Promise<void> {
       `INSERT INTO inventory_transactions
         (plant_profile_id, category_id, delivery_record_id, quantity_delta_kg, recorded_by_user_id)
        VALUES ($1, $2, $3, 900, $4)`,
-      [chakanPlant.plantId, catIds.get('food-waste'), delRes.rows[0].id, plant1UserId],
+      [peenyaPlant.plantId, catIds.get('food-waste'), delRes.rows[0].id, plant1UserId],
     );
 
     const finRes = await client.query<{ id: string }>(
@@ -714,7 +714,7 @@ export async function runSeed(): Promise<void> {
         (transaction_number, contract_id, collection_order_id, supplier_org_id, plant_org_id, commercial_model, accepted_kg, rate_per_kg_inr, material_amount_inr, disposal_fee_amount_inr, transport_supplier_inr, transport_plant_inr, platform_fee_inr, net_supplier_amount_inr, payment_status)
        VALUES ('TXN-2026-0001', $1, $2, $3, $4, 'PAID_SUPPLY', 900, 1.80, 1620, 0, 0, 450, 0, 1620, 'SETTLED')
        RETURNING id`,
-      [contractRes.rows[0].id, colRes.rows[0].id, wakadHotel.orgId, chakanPlant.orgId],
+      [contractRes.rows[0].id, colRes.rows[0].id, indiranagarHotel.orgId, peenyaPlant.orgId],
     );
 
     await client.query(
@@ -731,19 +731,19 @@ export async function runSeed(): Promise<void> {
     // 7. Seed sample Lead & Callback request for Field Ops queue
     const cbRes = await client.query<{ id: string }>(
       `INSERT INTO callback_requests (business_name, contact_person, phone, location, waste_category_slug, estimated_daily_kg, notes, status)
-       VALUES ('Katraj Vegetable Wholesalers', 'Suresh Pawar', '+919822044556', 'Katraj, Pune', 'fruit-vegetable-waste', 450, 'Prefers morning pickup around 7 AM', 'NEW')
+       VALUES ('KR Market Vegetable Wholesalers', 'Suresh Shetty', '+919845044556', 'KR Market, Bangalore', 'fruit-vegetable-waste', 450, 'Prefers morning pickup around 7 AM', 'NEW')
        RETURNING id`,
     );
 
     await client.query(
       `INSERT INTO leads (callback_request_id, lead_source, business_name, contact_person, phone, location, waste_category, estimated_quantity_kg, status, assigned_rep_user_id)
-       VALUES ($1, 'CALLBACK_FORM', 'Katraj Vegetable Wholesalers', 'Suresh Pawar', '+919822044556', 'Katraj, Pune', 'fruit-vegetable-waste', 450, 'NEW', $2)`,
+       VALUES ($1, 'CALLBACK_FORM', 'KR Market Vegetable Wholesalers', 'Suresh Shetty', '+919845044556', 'KR Market, Bangalore', 'fruit-vegetable-waste', 450, 'NEW', $2)`,
       [cbRes.rows[0].id, fieldOpsUserId],
     );
 
     await client.query(
       `INSERT INTO audit_logs (actor_user_id, actor_org_id, action, entity_type, metadata)
-       VALUES ($1, $2, 'SEED_COMPLETED', 'SYSTEM', '{"region":"Pune/PCMC"}'::jsonb)`,
+       VALUES ($1, $2, 'SEED_COMPLETED', 'SYSTEM', '{"region":"Bangalore"}'::jsonb)`,
       [adminUserId, platformOrgId],
     );
   });
@@ -752,7 +752,7 @@ export async function runSeed(): Promise<void> {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   runSeed()
     .then(() => {
-      console.log('Seed completed for Pune/PCMC pilot.');
+      console.log('Seed completed for Bangalore pilot.');
       return pool.end();
     })
     .catch((err) => {

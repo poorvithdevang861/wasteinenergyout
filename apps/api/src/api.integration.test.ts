@@ -35,7 +35,7 @@ describe('BioSetu API End-to-End Integration', () => {
   it('logs in seeded supplier, plant, and admin accounts strictly through their portals and enforces RBAC', async () => {
     const supLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'hotel.wakad@biosetu.in', password: 'BioSetu@2026', portal: 'SUPPLIER' })
+      .send({ email: 'indiranagar.hotel@wasteinenergyout.in', password: 'WasteInEnergyOut@2026', portal: 'SUPPLIER' })
       .expect(201);
     supplierToken = supLogin.body.accessToken;
     expect(supLogin.body.user.orgType).toBe('SUPPLIER');
@@ -43,19 +43,19 @@ describe('BioSetu API End-to-End Integration', () => {
     // Cross-workflow login attempt is rejected
     await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'hotel.wakad@biosetu.in', password: 'BioSetu@2026', portal: 'PLANT' })
+      .send({ email: 'indiranagar.hotel@wasteinenergyout.in', password: 'WasteInEnergyOut@2026', portal: 'PLANT' })
       .expect(403);
 
     const plantLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'chakan.plant@biosetu.in', password: 'BioSetu@2026', portal: 'PLANT' })
+      .send({ email: 'peenya.plant@wasteinenergyout.in', password: 'WasteInEnergyOut@2026', portal: 'PLANT' })
       .expect(201);
     plantToken = plantLogin.body.accessToken;
     expect(plantLogin.body.user.orgType).toBe('PLANT');
 
     const adminLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'admin@biosetu.in', password: 'BioSetu@2026', portal: 'PLATFORM' })
+      .send({ email: 'admin@wasteinenergyout.in', password: 'WasteInEnergyOut@2026', portal: 'PLATFORM' })
       .expect(201);
     adminToken = adminLogin.body.accessToken;
 
@@ -77,7 +77,7 @@ describe('BioSetu API End-to-End Integration', () => {
       .post('/api/v1/supplier/listings')
       .set('Authorization', `Bearer ${supplierToken}`)
       .send({
-        title: 'Integration Test Banquet Kitchen Batch — Wakad',
+        title: 'Integration Test Banquet Kitchen Batch — Indiranagar',
         categoryId,
         quantityKg: 1000,
         frequency: 'DAILY',
@@ -90,10 +90,10 @@ describe('BioSetu API End-to-End Integration', () => {
         expectedPricePerKgInr: 1.5,
         collectionPreference: 'PLANT_PICKUP',
         motivation: 'RELIABLE_COLLECTION',
-        locality: 'Wakad',
-        city: 'PCMC',
-        latitude: 18.5987,
-        longitude: 73.761,
+        locality: 'Indiranagar',
+        city: 'Bangalore',
+        latitude: 12.9719,
+        longitude: 77.6412,
       })
       .expect(201);
 
@@ -176,8 +176,8 @@ describe('BioSetu API End-to-End Integration', () => {
         scheduledDate: '2026-12-02T08:00:00Z',
         declaredKg: 1000,
         collectionMethod: 'PLANT_PICKUP',
-        assignedPartyName: 'Sahyadri Fleet Tempo',
-        vehicleNumber: 'MH-14-AB-1024',
+        assignedPartyName: 'Cauvery Fleet Tempo',
+        vehicleNumber: 'KA-04-AB-1024',
       })
       .expect(201);
     collectionId = colRes.body.id;
@@ -236,11 +236,11 @@ describe('BioSetu API End-to-End Integration', () => {
       .send({
         phone: uniquePhone,
         code: otpReq.body.devCode,
-        fullName: 'Kiran Bhosale',
+        fullName: 'Kiran Rao',
         orgType: 'SUPPLIER',
-        organizationName: 'Bhosale Canteen Services',
+        organizationName: 'Rao Canteen Services',
         businessType: 'COMMERCIAL_KITCHEN',
-        city: 'Pune',
+        city: 'Bangalore',
       })
       .expect(201);
     expect(otpVerify.body.accessToken).toBeTruthy();
@@ -248,10 +248,10 @@ describe('BioSetu API End-to-End Integration', () => {
     await request(app.getHttpServer())
       .post('/api/v1/public/callbacks')
       .send({
-        businessName: 'Pimpri Fruit Traders',
-        contactPerson: 'Amol Kale',
-        phone: '+919822077665',
-        location: 'Pimpri, PCMC',
+        businessName: 'Madiwala Fruit Traders',
+        contactPerson: 'Amol Gowda',
+        phone: '+919845077665',
+        location: 'Madiwala, Bangalore',
         estimatedDailyKg: 600,
       })
       .expect(201);

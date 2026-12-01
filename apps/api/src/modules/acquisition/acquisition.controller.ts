@@ -61,7 +61,7 @@ export class AcquisitionController {
       return {
         callbackRequestId: cbRes.rows[0].id,
         leadId: leadRes.rows[0].id,
-        message: 'Callback request recorded. A Pune/PCMC onboarding representative will reach out.',
+        message: 'Callback request recorded. A Bangalore onboarding representative will reach out.',
       };
     });
   }
@@ -93,10 +93,10 @@ export class AcquisitionController {
        ORDER BY qi.inspected_at DESC LIMIT 1`,
     );
     return {
-      region: 'Pune / PCMC Pilot',
-      supportPhone: process.env.SUPPORT_PHONE ?? '+912067001100',
-      whatsappNumber: process.env.WHATSAPP_SUPPORT_NUMBER ?? '+912067001100',
-      supportEmail: process.env.SUPPORT_EMAIL ?? 'support@biosetu.in',
+      region: 'Bangalore Pilot',
+      supportPhone: process.env.SUPPORT_PHONE ?? '+918041001100',
+      whatsappNumber: process.env.WHATSAPP_SUPPORT_NUMBER ?? '+918041001100',
+      supportEmail: process.env.SUPPORT_EMAIL ?? 'support@wasteinenergyout.in',
       counts,
       sampleReconciliation,
     };

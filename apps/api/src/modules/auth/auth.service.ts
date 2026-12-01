@@ -285,7 +285,7 @@ export class AuthService {
         [input.fullName, input.phone],
       );
       const userId = userRes.rows[0].id;
-      const city = input.city ?? 'Pune';
+      const city = input.city ?? 'Bangalore';
 
       const orgRes = await client.query<{ id: string }>(
         `INSERT INTO organizations (name, org_type, city, referral_code, created_by_user_id)
@@ -513,7 +513,7 @@ export class AuthService {
        JOIN organization_members om ON om.user_id = u.id
        JOIN organizations o ON o.id = om.organization_id
        JOIN roles r ON r.id = om.role_id
-       WHERE u.email IN ('hotel.wakad@biosetu.in', 'chakan.plant@biosetu.in')
+       WHERE u.email IN ('indiranagar.hotel@wasteinenergyout.in', 'peenya.plant@wasteinenergyout.in')
          AND o.is_suspended = FALSE
          AND ($1::text IS NULL OR o.org_type::text = $1)
        ORDER BY CASE o.org_type WHEN 'SUPPLIER' THEN 1 ELSE 2 END`,

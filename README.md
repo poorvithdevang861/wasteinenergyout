@@ -1,6 +1,6 @@
-# BioSetu — Supplier-First Organic Feedstock Marketplace
+# WasteInEnergyOut — Supplier-First Organic Feedstock Marketplace
 
-B2B organic waste-to-biogas/CBG marketplace connecting waste generators in **Pune and PCMC** with verified commercial biogas and CBG plants.
+B2B organic waste-to-biogas/CBG marketplace connecting waste generators in **Bangalore** with verified commercial biogas and CBG plants.
 
 ## Architecture
 
@@ -19,7 +19,7 @@ B2B organic waste-to-biogas/CBG marketplace connecting waste generators in **Pun
    ```bash
    docker compose up -d
    ```
-3. Install dependencies, run migrations, and seed Pune/PCMC pilot data:
+3. Install dependencies, run migrations, and seed Bangalore pilot data:
    ```bash
    npm install
    npm run db:migrate
@@ -35,11 +35,11 @@ B2B organic waste-to-biogas/CBG marketplace connecting waste generators in **Pun
 
 ## Development Seed Accounts & Dedicated Workflow Portals
 
-Password for seeded accounts: `BioSetu@2026`
+Password for seeded accounts: `WasteInEnergyOut@2026`
 
-- **Supplier Workflow** (`/login`, `/register`, `/supplier`): `hotel.wakad@biosetu.in`, `mandi.gultekdi@biosetu.in`, `dairy.talegaon@biosetu.in`
-- **Plant Workflow** (`/plant/login`, `/register/plant`, `/plant`): `chakan.plant@biosetu.in`, `bhosari.plant@biosetu.in`
-- **Admin & Field Ops Workflow** (`/admin/login`, `/admin`): `admin@biosetu.in`, `ops@biosetu.in`
+- **Waste Provider Workflow** (`/login`, `/register`, `/supplier`): `indiranagar.hotel@wasteinenergyout.in`, `apmc.yeshwanthpur@wasteinenergyout.in`, `dairy.doddaballapur@wasteinenergyout.in`
+- **Consumer (Plant) Workflow** (`/plant/login`, `/register/plant`, `/plant`): `peenya.plant@wasteinenergyout.in`, `doddaballapur.plant@wasteinenergyout.in`
+- **Admin & Field Ops Workflow** (`/admin/login`, `/admin`): `admin@wasteinenergyout.in`, `ops@wasteinenergyout.in`
 
 ## Testing & Verification
 

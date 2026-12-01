@@ -95,7 +95,7 @@ export function AdminOverviewPage() {
       </div>
 
       <div className="mt-6 rounded-xl border border-black/[0.08] bg-white p-5">
-        <h2 className="text-[15px] font-medium text-[#171717]">Pune / PCMC liquidity by category</h2>
+        <h2 className="text-[15px] font-medium text-[#171717]">Bangalore liquidity by category</h2>
         <p className="mt-1 text-[12px] text-[#737373]">
           Verify accepting plants exist in each feedstock category before launching supplier acquisition campaigns.
         </p>
@@ -150,7 +150,7 @@ export function AdminOrganizationsVerificationPage({ mode }: { mode: 'orgs' | 'v
         body: JSON.stringify({
           status: 'VERIFIED',
           badgesGranted: ['CONTACT_VERIFIED', 'BUSINESS_VERIFIED', 'LOCATION_VERIFIED', 'DOCUMENTS_REVIEWED'],
-          reviewNotes: 'Reviewed and approved by Pune operations admin',
+          reviewNotes: 'Reviewed and approved by Bangalore operations admin',
         }),
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-orgs'] }),
@@ -300,7 +300,7 @@ export function AdminAssistedOnboardingPage() {
     contactPerson: '',
     phone: '+91',
     businessType: 'RESTAURANT',
-    locality: 'Wakad',
+    locality: 'Indiranagar',
     categoryId: '',
     typicalQuantityKg: '350',
     consentRecorded: true,
@@ -316,10 +316,10 @@ export function AdminAssistedOnboardingPage() {
           contactPerson: form.contactPerson,
           phone: form.phone,
           businessType: form.businessType,
-          city: 'Pune',
+          city: 'Bangalore',
           locality: form.locality,
-          latitude: 18.5987,
-          longitude: 73.761,
+          latitude: 12.9719,
+          longitude: 77.6412,
           consentRecorded: true,
           categoryId: form.categoryId || categories[0]?.id,
           typicalQuantityKg: Number(form.typicalQuantityKg),

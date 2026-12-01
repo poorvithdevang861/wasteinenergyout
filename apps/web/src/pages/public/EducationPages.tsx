@@ -195,7 +195,7 @@ const SEGMENTS: Record<
     title: 'Restaurants & hotels',
     typicalWaste: '150–600 kg/day of kitchen prep trimmings, buffet surplus, and bakery rejects.',
     challenge: 'Irregular municipal or private clearance and no visibility into where waste ends up.',
-    workflow: 'Set up two-bin source segregation, publish a daily or alternate-day listing, and schedule morning rear-gate collection with a verified Chakan or Bhosari plant.',
+    workflow: 'Set up two-bin source segregation, publish a daily or alternate-day listing, and schedule morning rear-gate collection with a verified Peenya or Doddaballapur plant.',
   },
   'vegetable-fruit-markets': {
     title: 'Vegetable & fruit markets',
@@ -235,7 +235,7 @@ export function ForBusinessesPage() {
           Built for commercial organic waste generators
         </h1>
         <p className="mt-3 max-w-2xl text-[16px] leading-7 text-[#5e554a]">
-          Select your business category to review typical feedstock volumes, segregation setup, and collection workflows in Pune and PCMC.
+          Select your business category to review typical feedstock volumes, segregation setup, and collection workflows in Bangalore.
         </p>
 
         <div className="mt-8 flex flex-wrap gap-2">
@@ -357,7 +357,7 @@ const FAQS = [
   ['Do I have to pay a disposal fee?', 'Certain high-moisture or lower-yield waste streams carry an agreed per-kg disposal/processing fee (DISPOSAL_FEE), negotiated transparently before pickup.'],
   ['Which waste types are accepted?', 'Food waste, fruit & vegetable waste, agricultural residues, animal-related substrates, food processing residues, and other suitable biodegradable organics—subject to each plant’s published acceptance rules.'],
   ['Who collects the waste?', 'Collections can be handled by the receiving plant’s fleet, delivered by your own vehicle, or assigned to a third-party logistics partner as agreed in the supply contract.'],
-  ['How far away can a plant be?', 'Each plant sets its operational service radius (typically 25–50 km around Pune and PCMC). Matching ranks nearby plants first to keep transport viable.'],
+  ['How far away can a plant be?', 'Each plant sets its operational service radius (typically 25–50 km around Bangalore). Matching ranks nearby plants first to keep transport viable.'],
   ['What happens if a plant rejects the waste?', 'The receiving plant records the receiving weight, accepted quantity, rejected quantity, and explicit rejection reason with supporting evidence. You can raise a formal dispute if you disagree.'],
   ['How is the quantity measured?', 'Every stage records declared weight, pickup weight, and plant receiving/weighbridge weight separately so physical transit loss and quality rejection never blur together.'],
   ['Can I supply waste every day?', 'Yes. Agreements support one-time, daily, twice-weekly, weekly, and monthly schedules, and completed agreements can be repeated with one action.'],
@@ -399,7 +399,7 @@ export function PublicPlantsPage() {
               Verified biogas &amp; CBG plants
             </h1>
             <p className="mt-2 max-w-2xl text-[15px] leading-6 text-[#5e554a]">
-              Verified facilities currently onboarding and accepting organic feedstock across the Pune and PCMC industrial corridor.
+              Verified facilities currently onboarding and accepting organic feedstock across the Bangalore industrial corridor.
             </p>
           </div>
           <Link
@@ -474,7 +474,7 @@ export function ContactPage() {
     businessName: '',
     contactPerson: '',
     phone: '+91',
-    location: 'Wakad, PCMC',
+    location: 'Indiranagar, Bangalore',
     wasteCategorySlug: 'food-waste',
     estimatedDailyKg: '300',
     notes: '',
@@ -507,7 +507,7 @@ export function ContactPage() {
               Request assisted onboarding
             </h1>
             <p className="mt-3 text-[15px] leading-6 text-[#5e554a]">
-              Prefer speaking with our Pune/PCMC field desk instead of filling out listings yourself? Share your details and we will verify nearby plant capacity and call you back.
+              Prefer speaking with our Bangalore field desk instead of filling out listings yourself? Share your details and we will verify nearby plant capacity and call you back.
             </p>
 
             <form
@@ -628,14 +628,14 @@ export function ContactPage() {
               <div className="text-[16px] font-medium text-[#1f1b16]">Direct channels</div>
               <div className="mt-4 space-y-3 text-[14px]">
                 <a
-                  href="tel:+912067001100"
+                  href="tel:+918041001100"
                   className="flex items-center gap-3 rounded-lg border border-black/10 bg-white px-4 py-3 text-[#1f1b16] hover:bg-[#efe9df]"
                 >
                   <Phone className="h-4 w-4 text-[#2f5d3a]" strokeWidth={1.5} />
-                  <span className="font-mono-tabular">+91 20 6700 1100</span>
+                  <span className="font-mono-tabular">+91 80 4100 1100</span>
                 </a>
                 <a
-                  href="https://wa.me/912067001100?text=Hello%20WasteInEnergyOut%20Pune%20Onboarding%20Desk"
+                  href="https://wa.me/918041001100?text=Hello%20WasteInEnergyOut%20Bangalore%20Onboarding%20Desk"
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center gap-3 rounded-lg border border-black/10 bg-white px-4 py-3 text-[#1f1b16] hover:bg-[#efe9df]"
@@ -666,7 +666,7 @@ export function ContactPage() {
                 <QRCodeSVG value={registerUrl} size={88} level="M" fgColor="#1f1b16" />
                 <div className="text-[12px] leading-5 text-[#5e554a]">
                   <div className="font-medium text-[#1f1b16]">WasteInEnergyOut Supplier Registration</div>
-                  <div>Segregate organics → List batch → Connect with verified Pune/PCMC biogas plants.</div>
+                  <div>Segregate organics → List batch → Connect with verified Bangalore biogas plants.</div>
                 </div>
               </div>
             </div>

@@ -128,7 +128,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
           <div className="md:col-span-2">
             <BrandMark />
             <p className="mt-3 max-w-md text-[14px] leading-6 text-[#5e554a]">
-              Supplier-first B2B marketplace connecting Pune and PCMC organic waste generators with verified commercial biogas and CBG plants.
+              Supplier-first B2B marketplace connecting Bangalore organic waste generators with verified commercial biogas and CBG plants.
             </p>
             <p className="mt-3 text-[12px] leading-5 text-[#7b7266]">
               Acceptance, pricing, and collection depend on plant feedstock criteria, material quality, batch quantity, distance, and capacity.
@@ -147,11 +147,11 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div>
-            <div className="text-[13px] font-medium text-[#1f1b16]">Pune / PCMC Support Desk</div>
+            <div className="text-[13px] font-medium text-[#1f1b16]">Bangalore Support Desk</div>
             <div className="mt-3 space-y-2 text-[14px] text-[#5e554a]">
               <div className="flex items-center gap-2 font-mono-tabular text-[13px]">
                 <Phone className="h-4 w-4 text-[#7b7266]" strokeWidth={1.5} />
-                +91 20 6700 1100
+                +91 80 4100 1100
               </div>
               <Link to="/contact" className="block text-[#2f5d3a] font-medium hover:underline">
                 Request callback or WhatsApp support

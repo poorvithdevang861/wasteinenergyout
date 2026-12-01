@@ -322,7 +322,7 @@ export function RegisterPage({ orgType }: { orgType: 'SUPPLIER' | 'PLANT' }) {
   const [fullName, setFullName] = useState('');
   const [organizationName, setOrganizationName] = useState('');
   const [businessType, setBusinessType] = useState('RESTAURANT');
-  const [city, setCity] = useState('Pune');
+  const [city, setCity] = useState('Bangalore');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('+91');
   const [password, setPassword] = useState('');
