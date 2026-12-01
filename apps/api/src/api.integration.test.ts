@@ -367,6 +367,9 @@ describe('BioSetu API End-to-End Integration', () => {
       .expect(200);
     expect(plantOverview.body.energySummary).toBeDefined();
     expect(plantOverview.body.energySummary.estimatedEnergyKwh).toBeGreaterThan(0);
+    expect(plantOverview.body.energySummary.estimatedCylindersSaved).toBeGreaterThan(0);
+    expect(plantOverview.body.energySummary.estimatedFuelValueInr).toBeGreaterThan(0);
+    expect(typeof plantOverview.body.energySummary.netMoneySavedInr).toBe('number');
     expect(Array.isArray(plantOverview.body.intakeByCategory)).toBe(true);
     expect(Array.isArray(plantOverview.body.intakeSeries)).toBe(true);
 

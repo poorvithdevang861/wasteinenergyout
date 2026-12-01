@@ -78,5 +78,7 @@ describe('estimateFeedstockEnergyYield', () => {
     expect(res.estimatedBiogasM3).toBe(108);
     expect(res.estimatedCbgKg).toBe(49.5);
     expect(res.estimatedEnergyKwh).toBe(594);
+    expect(res.estimatedCylindersSaved).toBeGreaterThan(2);
+    expect(res.estimatedFuelValueInr).toBeGreaterThan(3500);
   });
 });

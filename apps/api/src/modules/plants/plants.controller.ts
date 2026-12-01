@@ -103,7 +103,8 @@ export class PlantsController {
         (SELECT COUNT(*)::int FROM procurement_offers WHERE plant_profile_id = $1 AND status IN ('PENDING', 'COUNTERED')) AS "pendingOffers",
         (SELECT COUNT(*)::int FROM collection_orders co JOIN supply_contracts sc ON sc.id = co.contract_id WHERE sc.plant_profile_id = $1 AND co.status IN ('SCHEDULED', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED')) AS "upcomingDeliveries",
         (SELECT COALESCE(SUM(quantity_delta_kg), 0)::float FROM inventory_transactions WHERE plant_profile_id = $1) AS "acceptedInventoryKg",
-        (SELECT COALESCE(SUM(net_supplier_amount_inr), 0)::float FROM financial_transactions WHERE plant_org_id = $2 AND payment_status IN ('PENDING', 'PARTIAL')) AS "pendingPayablesInr"`,
+        (SELECT COALESCE(SUM(net_supplier_amount_inr), 0)::float FROM financial_transactions WHERE plant_org_id = $2 AND payment_status IN ('PENDING', 'PARTIAL')) AS "pendingPayablesInr",
+        (SELECT COALESCE(SUM(CASE WHEN net_supplier_amount_inr > 0 THEN net_supplier_amount_inr ELSE 0 END), 0)::float FROM financial_transactions WHERE plant_org_id = $2) AS "totalWasteSpendInr"`,
       [ppId, user.organizationId],
     );
 
@@ -172,18 +173,38 @@ export class PlantsController {
         estimatedBiogasM3: energy.estimatedBiogasM3,
         estimatedCbgKg: energy.estimatedCbgKg,
         estimatedEnergyKwh: energy.estimatedEnergyKwh,
+        estimatedCylindersSaved: energy.estimatedCylindersSaved,
+        estimatedFuelValueInr: energy.estimatedFuelValueInr,
       };
     });
 
-    const energySummary = intakeByCategory.reduce(
+    const totalWasteSpendInr = Number((stats?.totalWasteSpendInr ?? 0).toFixed(0));
+    const energyTotals = intakeByCategory.reduce(
       (acc, cur) => ({
         totalAcceptedKg: Number((acc.totalAcceptedKg + cur.acceptedKg).toFixed(2)),
         estimatedBiogasM3: Number((acc.estimatedBiogasM3 + cur.estimatedBiogasM3).toFixed(1)),
         estimatedCbgKg: Number((acc.estimatedCbgKg + cur.estimatedCbgKg).toFixed(1)),
         estimatedEnergyKwh: Number((acc.estimatedEnergyKwh + cur.estimatedEnergyKwh).toFixed(1)),
+        estimatedCylindersSaved: Number(
+          (acc.estimatedCylindersSaved + cur.estimatedCylindersSaved).toFixed(1),
+        ),
+        estimatedFuelValueInr: Math.round(acc.estimatedFuelValueInr + cur.estimatedFuelValueInr),
       }),
-      { totalAcceptedKg: 0, estimatedBiogasM3: 0, estimatedCbgKg: 0, estimatedEnergyKwh: 0 },
+      {
+        totalAcceptedKg: 0,
+        estimatedBiogasM3: 0,
+        estimatedCbgKg: 0,
+        estimatedEnergyKwh: 0,
+        estimatedCylindersSaved: 0,
+        estimatedFuelValueInr: 0,
+      },
     );
+
+    const energySummary = {
+      ...energyTotals,
+      totalWasteSpendInr,
+      netMoneySavedInr: Math.max(0, Math.round(energyTotals.estimatedFuelValueInr - totalWasteSpendInr)),
+    };
 
     return {
       ...stats,

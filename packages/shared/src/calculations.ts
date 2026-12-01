@@ -162,15 +162,29 @@ export const FEEDSTOCK_ENERGY_FACTORS: Record<string, EnergyYieldFactor> = {
   'other-organic-feedstock': { biogasM3PerKg: 0.08, cbgKgPerKg: 0.037, kwhPerKg: 0.44, label: 'Other biodegradable organics' },
 };
 
+export const COMMERCIAL_LPG_CYLINDER_CBG_EQUIV_KG = 20.5;
+export const COMMERCIAL_LPG_CYLINDER_COST_INR = 1800;
+
 export function estimateFeedstockEnergyYield(categorySlug: string, acceptedKg: number) {
   const factor = FEEDSTOCK_ENERGY_FACTORS[categorySlug] ?? FEEDSTOCK_ENERGY_FACTORS['other-organic-feedstock'];
   const safeKg = Math.max(0, acceptedKg);
+  const estimatedBiogasM3 = Number((safeKg * factor.biogasM3PerKg).toFixed(1));
+  const estimatedCbgKg = Number((safeKg * factor.cbgKgPerKg).toFixed(1));
+  const estimatedEnergyKwh = Number((safeKg * factor.kwhPerKg).toFixed(1));
+  const estimatedCylindersSaved = Number(
+    (estimatedCbgKg / COMMERCIAL_LPG_CYLINDER_CBG_EQUIV_KG).toFixed(1),
+  );
+  const estimatedFuelValueInr = Math.round(
+    (estimatedCbgKg / COMMERCIAL_LPG_CYLINDER_CBG_EQUIV_KG) * COMMERCIAL_LPG_CYLINDER_COST_INR,
+  );
   return {
     acceptedKg: Number(safeKg.toFixed(2)),
     biogasM3PerKg: factor.biogasM3PerKg,
-    estimatedBiogasM3: Number((safeKg * factor.biogasM3PerKg).toFixed(1)),
-    estimatedCbgKg: Number((safeKg * factor.cbgKgPerKg).toFixed(1)),
-    estimatedEnergyKwh: Number((safeKg * factor.kwhPerKg).toFixed(1)),
+    estimatedBiogasM3,
+    estimatedCbgKg,
+    estimatedEnergyKwh,
+    estimatedCylindersSaved,
+    estimatedFuelValueInr,
   };
 }
 

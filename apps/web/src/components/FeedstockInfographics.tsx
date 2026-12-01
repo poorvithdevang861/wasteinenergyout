@@ -1,4 +1,4 @@
-import { ArrowRight, Flame, Gauge, Leaf, Scale, Zap } from 'lucide-react';
+import { ArrowRight, Flame, Gauge, IndianRupee, Leaf, Scale, Wallet, Zap } from 'lucide-react';
 
 export interface SupplierOverviewData {
   activeListings: number;
@@ -46,6 +46,10 @@ export interface PlantOverviewData {
     estimatedBiogasM3: number;
     estimatedCbgKg: number;
     estimatedEnergyKwh: number;
+    estimatedCylindersSaved?: number;
+    estimatedFuelValueInr?: number;
+    totalWasteSpendInr?: number;
+    netMoneySavedInr?: number;
   };
   intakeByCategory?: Array<{
     categoryName: string;
@@ -56,6 +60,8 @@ export interface PlantOverviewData {
     estimatedBiogasM3: number;
     estimatedCbgKg: number;
     estimatedEnergyKwh: number;
+    estimatedCylindersSaved?: number;
+    estimatedFuelValueInr?: number;
   }>;
   intakeSeries?: Array<{
     orderNumber: string;
@@ -66,6 +72,8 @@ export interface PlantOverviewData {
     estimatedBiogasM3: number;
     estimatedCbgKg: number;
     estimatedEnergyKwh: number;
+    estimatedCylindersSaved?: number;
+    estimatedFuelValueInr?: number;
   }>;
 }
 
@@ -277,6 +285,15 @@ export function PlantEnergyInfographic({ data }: { data: PlantOverviewData }) {
     estimatedCbgKg: 0,
     estimatedEnergyKwh: 0,
   };
+  const cylindersSaved =
+    energy.estimatedCylindersSaved ?? Number((energy.estimatedCbgKg / 20.5).toFixed(1));
+  const fuelValueInr =
+    energy.estimatedFuelValueInr ?? Math.round((energy.estimatedCbgKg / 20.5) * 1800);
+  const wasteSpendInr = energy.totalWasteSpendInr ?? 0;
+  const netSavedInr =
+    energy.netMoneySavedInr ?? Math.max(0, Math.round(fuelValueInr - wasteSpendInr));
+  const spendRatioPct =
+    fuelValueInr > 0 ? Math.min(100, Math.round((wasteSpendInr / fuelValueInr) * 100)) : 0;
   const categories = data.intakeByCategory ?? [];
   const series = data.intakeSeries ?? [];
 
@@ -287,58 +304,96 @@ export function PlantEnergyInfographic({ data }: { data: PlantOverviewData }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[16px] font-medium text-[#171717]">
-            Received waste-to-energy conversion analysis
+            Gas cylinders &amp; fuel money saved
           </h2>
           <p className="mt-0.5 text-[12px] text-[#737373]">
-            Estimated biogas, CBG, and energy yield derived from verified accepted organic waste
+            Commercial 19 kg LPG cylinders replaced and net fuel savings from accepted organic waste
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-md border border-[#2f5d3a]/20 bg-[#edf4ef] px-2.5 py-1 font-mono-tabular text-[11px] text-[#1e4027]">
           <Gauge className="h-3.5 w-3.5" strokeWidth={1.5} />
-          Biogas conversion estimate
+          19 kg LPG benchmark · ₹1,800/cyl
         </span>
       </div>
 
-      {/* Conversion Flow */}
-      <div className="mt-5 grid gap-3 sm:grid-cols-4">
+      {/* Savings & Conversion Flow */}
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-black/[0.08] bg-[#fafafa] p-4">
           <div className="flex items-center gap-1.5 text-[12px] text-[#737373]">
             <Scale className="h-3.5 w-3.5 text-[#525252]" strokeWidth={1.5} />
-            Received &amp; accepted
+            Waste received &amp; accepted
           </div>
           <div className="mt-2 font-mono-tabular text-[24px] font-medium leading-none text-[#171717]">
             {energy.totalAcceptedKg.toLocaleString('en-IN')} kg
           </div>
+          <div className="mt-1.5 font-mono-tabular text-[11px] text-[#737373]">
+            {energy.estimatedBiogasM3.toLocaleString('en-IN')} m³ raw biogas
+          </div>
         </div>
 
-        <div className="rounded-xl border border-black/[0.08] bg-[#fafafa] p-4">
-          <div className="flex items-center gap-1.5 text-[12px] text-[#737373]">
+        <div className="rounded-xl border border-[#2f5d3a]/25 bg-[#edf4ef]/55 p-4">
+          <div className="flex items-center gap-1.5 text-[12px] text-[#1e4027]">
             <Flame className="h-3.5 w-3.5 text-[#b45309]" strokeWidth={1.5} />
-            Estimated raw biogas
-          </div>
-          <div className="mt-2 font-mono-tabular text-[24px] font-medium leading-none text-[#171717]">
-            {energy.estimatedBiogasM3.toLocaleString('en-IN')} m³
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-black/[0.08] bg-[#fafafa] p-4">
-          <div className="flex items-center gap-1.5 text-[12px] text-[#737373]">
-            <Leaf className="h-3.5 w-3.5 text-[#2f5d3a]" strokeWidth={1.5} />
-            Clean CBG output
+            Gas cylinders saved
           </div>
           <div className="mt-2 font-mono-tabular text-[24px] font-medium leading-none text-[#2f5d3a]">
-            {energy.estimatedCbgKg.toLocaleString('en-IN')} kg
+            {cylindersSaved.toLocaleString('en-IN')}
           </div>
+          <div className="mt-1.5 text-[11px] text-[#525252]">19 kg commercial LPG cylinders</div>
         </div>
 
         <div className="rounded-xl border border-[#2f5d3a]/25 bg-[#edf4ef]/75 p-4">
           <div className="flex items-center gap-1.5 text-[12px] text-[#1e4027]">
-            <Zap className="h-3.5 w-3.5" strokeWidth={1.5} />
-            Estimated energy output
+            <IndianRupee className="h-3.5 w-3.5" strokeWidth={1.5} />
+            Net money saved
           </div>
           <div className="mt-2 font-mono-tabular text-[24px] font-medium leading-none text-[#1e4027]">
+            ₹{netSavedInr.toLocaleString('en-IN')}
+          </div>
+          <div className="mt-1.5 font-mono-tabular text-[11px] text-[#525252]">
+            vs ₹{fuelValueInr.toLocaleString('en-IN')} LPG cost
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-black/[0.08] bg-[#fafafa] p-4">
+          <div className="flex items-center gap-1.5 text-[12px] text-[#737373]">
+            <Zap className="h-3.5 w-3.5 text-[#2f5d3a]" strokeWidth={1.5} />
+            Clean bio-CNG &amp; energy
+          </div>
+          <div className="mt-2 font-mono-tabular text-[24px] font-medium leading-none text-[#171717]">
             {energy.estimatedEnergyKwh.toLocaleString('en-IN')} kWh
           </div>
+          <div className="mt-1.5 font-mono-tabular text-[11px] text-[#737373]">
+            {energy.estimatedCbgKg.toLocaleString('en-IN')} kg CBG output
+          </div>
+        </div>
+      </div>
+
+      {/* Commercial LPG cost vs Waste spend comparison */}
+      <div className="mt-4 rounded-xl border border-black/[0.07] bg-[#fafafa] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+          <span className="inline-flex items-center gap-1.5 font-medium text-[#171717]">
+            <Wallet className="h-3.5 w-3.5 text-[#2f5d3a]" strokeWidth={1.5} />
+            Fuel cost comparison
+          </span>
+          <span className="font-mono-tabular text-[#525252]">
+            LPG equivalent ₹{fuelValueInr.toLocaleString('en-IN')} − Waste spend ₹
+            {wasteSpendInr.toLocaleString('en-IN')} ={' '}
+            <strong className="font-medium text-[#2f5d3a]">
+              ₹{netSavedInr.toLocaleString('en-IN')} saved
+            </strong>
+          </span>
+        </div>
+        <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded bg-[#2f5d3a]">
+          <div
+            className="h-full bg-[#a3a3a3]"
+            style={{ width: `${spendRatioPct}%` }}
+            title={`Waste purchase cost: ₹${wasteSpendInr.toLocaleString('en-IN')}`}
+          />
+        </div>
+        <div className="mt-1.5 flex justify-between font-mono-tabular text-[11px] text-[#737373]">
+          <span>Waste purchase cost ({spendRatioPct}%)</span>
+          <span className="text-[#2f5d3a]">Net fuel savings ({100 - spendRatioPct}%)</span>
         </div>
       </div>
 
@@ -455,7 +510,8 @@ export function PlantEnergyInfographic({ data }: { data: PlantOverviewData }) {
                     <div className="mt-1.5 flex flex-wrap justify-between gap-2 font-mono-tabular text-[11px] text-[#737373]">
                       <span>{cat.acceptedKg.toLocaleString('en-IN')} kg received</span>
                       <span>
-                        {cat.estimatedBiogasM3} m³ biogas ({cat.biogasM3PerKg} m³/kg)
+                        {(cat.estimatedCylindersSaved ?? Number((cat.estimatedCbgKg / 20.5).toFixed(1)))} cylinders · ₹
+                        {(cat.estimatedFuelValueInr ?? Math.round((cat.estimatedCbgKg / 20.5) * 1800)).toLocaleString('en-IN')}
                       </span>
                     </div>
                   </div>

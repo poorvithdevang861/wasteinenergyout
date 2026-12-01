@@ -198,10 +198,14 @@ describe('WasteInEnergyOut Frontend Craft & Components', () => {
     expect(container.textContent?.toLowerCase()).not.toContain('feedstock');
     expect(screen.getByText(/Food & Kitchen Waste/)).toBeInTheDocument();
     expect(screen.getByText(/ORD-BLR-202/)).toBeInTheDocument();
+    expect(screen.getByText('Gas cylinders saved')).toBeInTheDocument();
+    expect(screen.getByText('Net money saved')).toBeInTheDocument();
     expect(screen.getAllByText(/2,500/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/275/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/110/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/1,650/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/5\.4/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/9,659/).length).toBeGreaterThanOrEqual(1);
   });
 
   it('streamlines Waste Provider sidebar without Organization tabs, duplicate My Listings, or feedstock jargon', () => {
@@ -227,9 +231,10 @@ describe('WasteInEnergyOut Frontend Craft & Components', () => {
     expect(container.textContent?.toLowerCase()).not.toContain('feedstock');
   });
 
-  it('uses plain Waste Provider controls on My Waste and locality matching on Find Biogas Consumers', () => {
+  it('displays Organic Waste Preparation Guide before listing form, then unlocks plain controls and Help link', () => {
+    window.localStorage.clear();
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
+    const { container } = render(
       <QueryClientProvider client={qc}>
         <AuthProvider>
           <MemoryRouter initialEntries={['/supplier/listings']}>
@@ -239,12 +244,32 @@ describe('WasteInEnergyOut Frontend Craft & Components', () => {
       </QueryClientProvider>,
     );
 
+    expect(container.textContent).not.toContain('!');
+    expect(screen.getByText('Organic Waste Preparation Guide')).toBeInTheDocument();
+    expect(screen.getByText('Suitable organic waste examples')).toBeInTheDocument();
+    expect(screen.getByText('Unsuitable items to keep separate')).toBeInTheDocument();
+    expect(screen.getByText(/Currently have mixed waste\?/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Final acceptance depends on the receiving plant's feedstock requirements and inspection/i),
+    ).toBeInTheDocument();
+
+    const continueButtons = screen.getAllByRole('button', { name: /Continue to List Waste/i });
+    expect(continueButtons.length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(continueButtons[0]);
+
     expect(screen.getByText('Pricing preference')).toBeInTheDocument();
     expect(screen.getByText('Collecting')).toBeInTheDocument();
     expect(screen.getByText('Choose locality')).toBeInTheDocument();
+    expect(
+      screen.getByText('Known contamination or mixed waste (optional)'),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Disposal fee/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Commercial preference/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Collection preference/i)).not.toBeInTheDocument();
+
+    const helpBtn = screen.getByRole('button', { name: /Preparation guide/i });
+    fireEvent.click(helpBtn);
+    expect(screen.getByText('Organic Waste Preparation Guide')).toBeInTheDocument();
 
     cleanup();
 

@@ -4,6 +4,7 @@ import {
   Building2,
   CheckCircle2,
   Handshake,
+  HelpCircle,
   LayoutDashboard,
   MapPin,
   Package,
@@ -25,6 +26,7 @@ import { ListingImageThumb, PhotoUploadControl } from '../../components/PhotoUpl
 import { ReconciliationLedger } from '../../components/ReconciliationLedger';
 import { SelectField } from '../../components/SelectField';
 import { VerificationStrip } from '../../components/VerificationStrip';
+import { WastePreparationGuide } from '../../components/WastePreparationGuide';
 import { apiFetch } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 
@@ -382,8 +384,13 @@ export function SupplierWasteProfilePage() {
   );
 }
 
+const PREP_GUIDE_STORAGE_KEY = 'weo_waste_prep_guide_seen';
+
 export function SupplierListingsPage() {
   const qc = useQueryClient();
+  const [showPrepGuide, setShowPrepGuide] = useState(
+    () => typeof window !== 'undefined' && window.localStorage.getItem(PREP_GUIDE_STORAGE_KEY) !== '1',
+  );
   const { data: categories = [] } = useQuery({
     queryKey: ['feedstock-categories'],
     queryFn: () => apiFetch<Array<{ id: string; name: string }>>('/feedstock-categories', { skipAuth: true }),
@@ -499,10 +506,35 @@ export function SupplierListingsPage() {
     }
   };
 
+  const handleContinueFromGuide = () => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(PREP_GUIDE_STORAGE_KEY, '1');
+    }
+    setShowPrepGuide(false);
+  };
+
+  if (showPrepGuide) {
+    return (
+      <SupplierShell title="My waste">
+        <WastePreparationGuide onContinue={handleContinueFromGuide} />
+      </SupplierShell>
+    );
+  }
+
   return (
     <SupplierShell title="My waste">
       <div className="rounded-xl border border-black/[0.08] bg-white p-5">
-        <h2 className="text-[16px] font-medium text-[#171717]">Publish available organic waste</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[16px] font-medium text-[#171717]">Publish available organic waste</h2>
+          <button
+            type="button"
+            onClick={() => setShowPrepGuide(true)}
+            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#2f5d3a] hover:underline"
+          >
+            <HelpCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
+            Preparation guide
+          </button>
+        </div>
 
         {createMutation.isError && (
           <div className="mt-3 rounded-lg border border-[#dc2626]/25 bg-[#fef2f2] p-3 text-[13px] text-[#dc2626]">
@@ -586,6 +618,17 @@ export function SupplierListingsPage() {
               minLength={5}
               value={form.sourceDescription}
               onChange={(e) => setForm({ ...form, sourceDescription: e.target.value })}
+              className="mt-1 h-9 w-full rounded-lg border border-black/12 px-3 text-[13px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[12px] font-medium text-[#525252]">
+              Known contamination or mixed waste (optional)
+            </label>
+            <input
+              value={form.knownContamination}
+              onChange={(e) => setForm({ ...form, knownContamination: e.target.value })}
+              placeholder="e.g. None declared, or mixed with paper/packaging"
               className="mt-1 h-9 w-full rounded-lg border border-black/12 px-3 text-[13px]"
             />
           </div>
