@@ -458,7 +458,7 @@ export class LogisticsService {
       );
       const totalPaid = Number(paidSumRes.rows[0].total);
       const due = Math.abs(Number(tx.net_supplier_amount_inr));
-      const newStatus = totalPaid >= due ? 'SETTLED' : 'PARTIAL';
+      const newStatus = totalPaid >= due ? 'SETTLED' : 'PENDING';
 
       await client.query(
         `UPDATE financial_transactions SET payment_status = $2, updated_at = NOW() WHERE id = $1`,

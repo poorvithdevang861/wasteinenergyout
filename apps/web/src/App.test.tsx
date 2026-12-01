@@ -314,8 +314,8 @@ describe('WasteInEnergyOut Frontend Craft & Components', () => {
     expect(dealsRender.container.textContent).not.toContain('!');
     expect(dealsRender.container.textContent?.toLowerCase()).not.toContain('weighbridge');
     expect(screen.queryByText('How requests become confirmed deals')).not.toBeInTheDocument();
-    expect(screen.getByText(/Open requests/)).toBeInTheDocument();
-    expect(screen.getByText(/Active supply orders/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Pending requests/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Active supply orders/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Supply Orders' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /1\.\s*Post waste/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Offers' })).not.toBeInTheDocument();

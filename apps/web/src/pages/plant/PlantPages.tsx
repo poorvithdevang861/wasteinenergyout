@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Boxes,
   CheckCircle2,
+  Clock,
   Factory,
   Handshake,
   LayoutDashboard,
@@ -890,29 +891,45 @@ export function PlantOffersAgreementsPage(props?: { tab?: 'offers' | 'agreements
         <button
           type="button"
           onClick={() => setActiveTab('pending')}
-          className={`rounded-lg px-4 py-2 text-[13px] font-medium transition-ui ${
+          className={`group inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[13px] font-medium transition-ui ${
             activeTab === 'pending'
               ? 'bg-[#2f5d3a] text-white'
               : 'text-[#525252] hover:bg-[#f4f4f5]'
           }`}
         >
+          <Clock
+            className={`h-3.5 w-3.5 transition-transform duration-150 ${
+              activeTab === 'pending' ? 'animate-icon-pop' : 'group-hover:scale-105'
+            }`}
+            fill={activeTab === 'pending' ? 'currentColor' : 'none'}
+            fillOpacity={activeTab === 'pending' ? 0.25 : 0}
+            strokeWidth={activeTab === 'pending' ? 2 : 1.5}
+          />
           Pending requests ({openOffers.length})
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('orders')}
-          className={`rounded-lg px-4 py-2 text-[13px] font-medium transition-ui ${
+          className={`group inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[13px] font-medium transition-ui ${
             activeTab === 'orders'
               ? 'bg-[#2f5d3a] text-white'
               : 'text-[#525252] hover:bg-[#f4f4f5]'
           }`}
         >
+          <Handshake
+            className={`h-3.5 w-3.5 transition-transform duration-150 ${
+              activeTab === 'orders' ? 'animate-icon-pop' : 'group-hover:scale-105'
+            }`}
+            fill={activeTab === 'orders' ? 'currentColor' : 'none'}
+            fillOpacity={activeTab === 'orders' ? 0.25 : 0}
+            strokeWidth={activeTab === 'orders' ? 2 : 1.5}
+          />
           Active supply orders ({contracts.length})
         </button>
       </div>
 
       {activeTab === 'pending' ? (
-        <div className="space-y-3">
+        <div key="pending" className="animate-tab-panel space-y-3">
           {openOffers.map((o) => (
             <OfferThreadCard
               key={o.id}
@@ -928,7 +945,7 @@ export function PlantOffersAgreementsPage(props?: { tab?: 'offers' | 'agreements
           )}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div key="orders" className="animate-tab-panel space-y-3">
           {contracts.map((c) => {
             const bookedCol =
               collectionsByContract.get(c.id) ?? collectionsByContract.get(c.contractNumber);
@@ -1156,28 +1173,44 @@ export function PlantDeliveriesInspectionPage() {
           <button
             type="button"
             onClick={() => setCheckTab('pending')}
-            className={`rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-ui ${
+            className={`group inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-ui ${
               checkTab === 'pending'
                 ? 'bg-[#2f5d3a] text-white'
                 : 'text-[#525252] hover:text-[#171717]'
             }`}
           >
+            <Truck
+              className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                checkTab === 'pending' ? 'animate-icon-pop' : 'group-hover:scale-105'
+              }`}
+              fill={checkTab === 'pending' ? 'currentColor' : 'none'}
+              fillOpacity={checkTab === 'pending' ? 0.25 : 0}
+              strokeWidth={checkTab === 'pending' ? 2 : 1.5}
+            />
             Awaiting arrival &amp; weight check ({pendingChecks.length})
           </button>
           <button
             type="button"
             onClick={() => setCheckTab('completed')}
-            className={`rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-ui ${
+            className={`group inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-ui ${
               checkTab === 'completed'
                 ? 'bg-[#2f5d3a] text-white'
                 : 'text-[#525252] hover:text-[#171717]'
             }`}
           >
+            <CheckCircle2
+              className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                checkTab === 'completed' ? 'animate-icon-pop' : 'group-hover:scale-105'
+              }`}
+              fill={checkTab === 'completed' ? 'currentColor' : 'none'}
+              fillOpacity={checkTab === 'completed' ? 0.25 : 0}
+              strokeWidth={checkTab === 'completed' ? 2 : 1.5}
+            />
             Checked &amp; accepted loads ({completedChecks.length})
           </button>
         </div>
 
-        <div className="space-y-3">
+        <div key={checkTab} className="animate-tab-panel space-y-3">
           {visibleChecks.map(renderCollectionCard)}
           {visibleChecks.length === 0 && (
             <div className="rounded-xl border border-black/[0.08] bg-white p-8 text-center text-[13px] text-[#737373]">

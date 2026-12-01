@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
   CheckCircle2,
+  Clock,
   Handshake,
   HelpCircle,
   LayoutDashboard,
@@ -1207,6 +1208,7 @@ export function SupplierDiscoverPlantsPage() {
 export function SupplierOffersPage() {
   const qc = useQueryClient();
   const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState<'pending' | 'orders'>('pending');
   const { data: offers = [] } = useQuery({
     queryKey: ['offers'],
     queryFn: () => apiFetch<OfferSummary[]>('/offers'),
@@ -1267,19 +1269,65 @@ export function SupplierOffersPage() {
 
   return (
     <SupplierShell title="Supply orders & requests">
-      <div className="space-y-6">
-        <div>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-[15px] font-medium text-[#171717]">
-              Open requests ({pendingOffers.length})
-            </h2>
-            <Link
-              to="/supplier/plants"
-              className="text-[12px] font-medium text-[#2f5d3a] hover:underline"
-            >
-              Find more consumers
-            </Link>
-          </div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/[0.08] bg-white p-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('pending')}
+            className={`group inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[13px] font-medium transition-ui ${
+              activeTab === 'pending'
+                ? 'bg-[#2f5d3a] text-white'
+                : 'text-[#525252] hover:bg-[#f4f4f5]'
+            }`}
+          >
+            <Clock
+              className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                activeTab === 'pending' ? 'animate-icon-pop' : 'group-hover:scale-105'
+              }`}
+              fill={activeTab === 'pending' ? 'currentColor' : 'none'}
+              fillOpacity={activeTab === 'pending' ? 0.25 : 0}
+              strokeWidth={activeTab === 'pending' ? 2 : 1.5}
+            />
+            Pending requests ({pendingOffers.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('orders')}
+            className={`group inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[13px] font-medium transition-ui ${
+              activeTab === 'orders'
+                ? 'bg-[#2f5d3a] text-white'
+                : 'text-[#525252] hover:bg-[#f4f4f5]'
+            }`}
+          >
+            <Handshake
+              className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                activeTab === 'orders' ? 'animate-icon-pop' : 'group-hover:scale-105'
+              }`}
+              fill={activeTab === 'orders' ? 'currentColor' : 'none'}
+              fillOpacity={activeTab === 'orders' ? 0.25 : 0}
+              strokeWidth={activeTab === 'orders' ? 2 : 1.5}
+            />
+            Active supply orders ({contracts.length})
+          </button>
+        </div>
+        <div className="flex items-center gap-3 px-2">
+          <Link
+            to="/supplier/plants"
+            className="text-[12px] font-medium text-[#2f5d3a] hover:underline"
+          >
+            Find more consumers
+          </Link>
+          <Link
+            to="/supplier/collections"
+            className="text-[12px] font-medium text-[#2f5d3a] hover:underline"
+          >
+            Go to Collections
+          </Link>
+        </div>
+      </div>
+
+      {activeTab === 'pending' ? (
+        <div key="pending" className="animate-tab-panel space-y-4">
           <div className="space-y-3">
             {pendingOffers.map((o) => (
               <OfferThreadCard
@@ -1291,119 +1339,106 @@ export function SupplierOffersPage() {
             ))}
             {pendingOffers.length === 0 && (
               <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
-                No pending price requests. Pick a biogas consumer to send a request.
+                No pending price requests. Pick a consumer to send a request.
               </div>
             )}
           </div>
+
+          {otherOffers.length > 0 && (
+            <details className="rounded-xl border border-black/[0.08] bg-white p-4">
+              <summary className="cursor-pointer text-[13px] font-medium text-[#525252]">
+                Past requests ({otherOffers.length})
+              </summary>
+              <div className="mt-3 space-y-3">
+                {otherOffers.map((o) => (
+                  <OfferThreadCard
+                    key={o.id}
+                    offer={o}
+                    currentOrgId={user?.organizationId}
+                    counterpartyLabel={o.plantName ?? ''}
+                  />
+                ))}
+              </div>
+            </details>
+          )}
         </div>
-
-        <div>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-[15px] font-medium text-[#171717]">
-              Active supply orders ({contracts.length})
-            </h2>
-            <Link
-              to="/supplier/collections"
-              className="text-[12px] font-medium text-[#2f5d3a] hover:underline"
-            >
-              Go to Collections
-            </Link>
-          </div>
-          <div className="space-y-3">
-            {contracts.map((c) => {
-              const bookedCol =
-                collectionsByContract.get(c.id) ?? collectionsByContract.get(c.contractNumber);
-              return (
-                <div key={c.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="font-mono-tabular text-[12px] text-[#737373]">
-                        {c.contractNumber} · {c.categoryName} · {COLLECTION_LABELS[c.collectionMethod] ?? c.collectionMethod}
-                      </div>
-                      <div className="mt-1 text-[16px] font-medium text-[#171717]">{c.plantName}</div>
-                      <p className="mt-1 text-[12px] text-[#525252]">{c.qualityRequirements}</p>
+      ) : (
+        <div key="orders" className="animate-tab-panel space-y-3">
+          {contracts.map((c) => {
+            const bookedCol =
+              collectionsByContract.get(c.id) ?? collectionsByContract.get(c.contractNumber);
+            return (
+              <div key={c.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="font-mono-tabular text-[12px] text-[#737373]">
+                      {c.contractNumber} · {c.categoryName} · {COLLECTION_LABELS[c.collectionMethod] ?? c.collectionMethod}
                     </div>
-                    <div className="text-right font-mono-tabular">
-                      <div className="text-[14px] font-medium text-[#171717]">
-                        {c.quantityKg.toLocaleString('en-IN')} kg · ₹{c.pricePerKgInr}/kg
-                      </div>
-                      <div className="text-[12px] text-[#2f5d3a]">
-                        {PRICING_LABELS[c.commercialModel] ?? c.commercialModel}
-                      </div>
-                    </div>
+                    <div className="mt-1 text-[16px] font-medium text-[#171717]">{c.plantName}</div>
+                    <p className="mt-1 text-[12px] text-[#525252]">{c.qualityRequirements}</p>
                   </div>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-3">
-                    <div>
-                      {bookedCol ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#2f5d3a]/25 bg-[#edf4ef] px-2.5 py-1 font-mono-tabular text-[12px] font-medium text-[#1e4027]">
-                          <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                          {COLLECTION_STATUS_LABELS[bookedCol.status] ?? bookedCol.status} ·{' '}
-                          {new Date(bookedCol.scheduledDate).toLocaleDateString('en-IN')} ·{' '}
-                          {(bookedCol.acceptedKg ?? bookedCol.pickupKg ?? bookedCol.declaredKg).toLocaleString('en-IN')} kg
-                        </span>
-                      ) : (
-                        <span className="text-[12px] text-[#737373]">
-                          Order confirmed — no pickup booked yet
-                        </span>
-                      )}
+                  <div className="text-right font-mono-tabular">
+                    <div className="text-[14px] font-medium text-[#171717]">
+                      {c.quantityKg.toLocaleString('en-IN')} kg · ₹{c.pricePerKgInr}/kg
                     </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => repeatMutation.mutate(c.id)}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-black/10 px-3 text-[12px] text-[#525252] hover:text-[#171717]"
-                      >
-                        <Repeat className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        Repeat order
-                      </button>
-                      {bookedCol ? (
-                        <Link
-                          to="/supplier/collections"
-                          className="inline-flex h-8 items-center rounded-lg border border-[#2f5d3a]/30 bg-[#edf4ef] px-3 text-[12px] font-medium text-[#1e4027] hover:bg-[#e1eee5]"
-                        >
-                          View pickup
-                        </Link>
-                      ) : (
-                        <Link
-                          to={`/supplier/collections?contractId=${c.id}`}
-                          className="inline-flex h-8 items-center rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white hover:bg-[#254b2e]"
-                        >
-                          Book pickup
-                        </Link>
-                      )}
+                    <div className="text-[12px] text-[#2f5d3a]">
+                      {PRICING_LABELS[c.commercialModel] ?? c.commercialModel}
                     </div>
                   </div>
                 </div>
-              );
-            })}
-            {contracts.length === 0 && (
-              <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
-                No active supply orders yet. Confirm an open request above to unlock pickups.
-              </div>
-            )}
-          </div>
-        </div>
 
-        {otherOffers.length > 0 && (
-          <details className="rounded-xl border border-black/[0.08] bg-white p-4">
-            <summary className="cursor-pointer text-[13px] font-medium text-[#525252]">
-              Past requests ({otherOffers.length})
-            </summary>
-            <div className="mt-3 space-y-3">
-              {otherOffers.map((o) => (
-                <OfferThreadCard
-                  key={o.id}
-                  offer={o}
-                  currentOrgId={user?.organizationId}
-                  counterpartyLabel={o.plantName ?? ''}
-                />
-              ))}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-3">
+                  <div>
+                    {bookedCol ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-[#2f5d3a]/25 bg-[#edf4ef] px-2.5 py-1 font-mono-tabular text-[12px] font-medium text-[#1e4027]">
+                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        {COLLECTION_STATUS_LABELS[bookedCol.status] ?? bookedCol.status} ·{' '}
+                        {new Date(bookedCol.scheduledDate).toLocaleDateString('en-IN')} ·{' '}
+                        {(bookedCol.acceptedKg ?? bookedCol.pickupKg ?? bookedCol.declaredKg).toLocaleString('en-IN')} kg
+                      </span>
+                    ) : (
+                      <span className="text-[12px] text-[#737373]">
+                        Order confirmed — no pickup booked yet
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => repeatMutation.mutate(c.id)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-black/10 px-3 text-[12px] text-[#525252] hover:text-[#171717]"
+                    >
+                      <Repeat className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      Repeat order
+                    </button>
+                    {bookedCol ? (
+                      <Link
+                        to="/supplier/collections"
+                        className="inline-flex h-8 items-center rounded-lg border border-[#2f5d3a]/30 bg-[#edf4ef] px-3 text-[12px] font-medium text-[#1e4027] hover:bg-[#e1eee5]"
+                      >
+                        View pickup
+                      </Link>
+                    ) : (
+                      <Link
+                        to={`/supplier/collections?contractId=${c.id}`}
+                        className="inline-flex h-8 items-center rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white hover:bg-[#254b2e]"
+                      >
+                        Book pickup
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          {contracts.length === 0 && (
+            <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
+              No active supply orders yet. Confirm an open request to unlock pickups.
             </div>
-          </details>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </SupplierShell>
   );
 }
@@ -1546,23 +1581,39 @@ export function SupplierCollectionsPage() {
             <button
               type="button"
               onClick={() => setPickupTab('active')}
-              className={`rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-ui ${
+              className={`group inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-ui ${
                 pickupTab === 'active'
                   ? 'bg-[#2f5d3a] text-white'
                   : 'text-[#525252] hover:text-[#171717]'
               }`}
             >
+              <Truck
+                className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                  pickupTab === 'active' ? 'animate-icon-pop' : 'group-hover:scale-105'
+                }`}
+                fill={pickupTab === 'active' ? 'currentColor' : 'none'}
+                fillOpacity={pickupTab === 'active' ? 0.25 : 0}
+                strokeWidth={pickupTab === 'active' ? 2 : 1.5}
+              />
               Active pickups ({activePickups.length})
             </button>
             <button
               type="button"
               onClick={() => setPickupTab('completed')}
-              className={`rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-ui ${
+              className={`group inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-ui ${
                 pickupTab === 'completed'
                   ? 'bg-[#2f5d3a] text-white'
                   : 'text-[#525252] hover:text-[#171717]'
               }`}
             >
+              <CheckCircle2
+                className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                  pickupTab === 'completed' ? 'animate-icon-pop' : 'group-hover:scale-105'
+                }`}
+                fill={pickupTab === 'completed' ? 'currentColor' : 'none'}
+                fillOpacity={pickupTab === 'completed' ? 0.25 : 0}
+                strokeWidth={pickupTab === 'completed' ? 2 : 1.5}
+              />
               Completed pickups ({completedPickups.length})
             </button>
           </div>
@@ -1804,7 +1855,6 @@ export function SupplierCollectionsPage() {
 
 const PAYMENT_STATUS_LABELS: Record<string, string> = {
   PENDING: 'Pending payout',
-  PARTIAL: 'Partially paid',
   SETTLED: 'Settled',
   WAIVED: 'Free pickup (₹0)',
 };
@@ -1841,7 +1891,7 @@ export function SupplierTransactionsPage() {
 
   const totalSettled = txns.reduce((sum, t) => sum + (t.paidTotalInr ?? 0), 0);
   const totalPending = txns
-    .filter((t) => t.paymentStatus === 'PENDING' || t.paymentStatus === 'PARTIAL')
+    .filter((t) => t.paymentStatus === 'PENDING')
     .reduce((sum, t) => sum + Math.max(0, t.netSupplierAmountInr - (t.paidTotalInr ?? 0)), 0);
 
   return (

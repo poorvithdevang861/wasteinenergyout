@@ -39,16 +39,20 @@ const ROLE_SHORT_LABEL: Record<WorkflowPortal, string> = {
 
 function MinimalAuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f7f4ee] text-[#1f1b16] flex flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
-      <div className="mb-6 flex flex-col items-center text-center">
+    <div
+      className="relative min-h-screen bg-[#f7f4ee] bg-cover bg-center text-[#1f1b16] flex flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-10"
+      style={{ backgroundImage: "url('/login-dreamy-bg.jpg')" }}
+    >
+      <div className="pointer-events-none fixed inset-0 bg-[#f7f4ee]/55 backdrop-blur-[2px]" />
+      <div className="relative z-10 mb-6 flex flex-col items-center text-center">
         <Link to="/" className="inline-flex">
           <BrandMark size="lg" />
         </Link>
-        <span className="mt-1.5 font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[#7b7266]">
+        <span className="mt-1.5 font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[#5e554a]">
           Organic Waste-to-Energy Portal
         </span>
       </div>
-      <div className="w-full flex justify-center">{children}</div>
+      <div className="relative z-10 w-full flex justify-center">{children}</div>
     </div>
   );
 }
@@ -170,7 +174,7 @@ export function LoginPage({ portal }: { portal?: WorkflowPortal }) {
 
   return (
     <MinimalAuthShell>
-      <div className="w-full max-w-[480px] rounded-2xl border border-black/[0.08] bg-[#fdfbf7] p-5 shadow-[0_1px_2px_rgba(31,27,22,0.04),0_12px_32px_-8px_rgba(31,27,22,0.08)] sm:p-8">
+      <div className="w-full max-w-[480px] rounded-2xl border border-black/[0.08] bg-[#fdfbf7]/92 p-5 shadow-[0_4px_24px_rgba(31,27,22,0.08),0_12px_36px_-8px_rgba(47,93,58,0.12)] backdrop-blur-md sm:p-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="font-serif-display text-[28px] leading-tight text-[#1f1b16]">{title}</h1>

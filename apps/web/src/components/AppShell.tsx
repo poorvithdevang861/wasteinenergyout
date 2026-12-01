@@ -60,15 +60,28 @@ export function AppShell({
                       end={item.end}
                       onClick={() => setDrawerOpen(false)}
                       className={({ isActive }) =>
-                        `flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] transition-ui ${
+                        `group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] transition-ui ${
                           isActive
-                            ? 'bg-[#f4f4f5] font-medium text-[#171717] shadow-[inset_0_0_0_1px_rgba(23,23,23,0.08)]'
-                            : 'text-[#525252] hover:bg-[#f4f4f5]/60 hover:text-[#171717]'
+                            ? 'bg-[#edf4ef] font-medium text-[#1e4027] shadow-[inset_0_0_0_1px_rgba(47,93,58,0.16)]'
+                            : 'text-[#525252] hover:bg-[#f4f4f5]/70 hover:text-[#171717]'
                         }`
                       }
                     >
-                      <Icon className="h-4 w-4 shrink-0 text-[#737373]" strokeWidth={1.5} />
-                      <span className="truncate">{item.label}</span>
+                      {({ isActive }) => (
+                        <>
+                          <Icon
+                            className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
+                              isActive
+                                ? 'animate-icon-pop text-[#2f5d3a]'
+                                : 'text-[#737373] group-hover:scale-105 group-hover:text-[#171717]'
+                            }`}
+                            fill={isActive ? 'currentColor' : 'none'}
+                            fillOpacity={isActive ? 0.22 : 0}
+                            strokeWidth={isActive ? 2 : 1.5}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </>
+                      )}
                     </NavLink>
                   );
                 })}
@@ -90,9 +103,12 @@ export function AppShell({
         <button
           type="button"
           onClick={handleLogout}
-          className="mt-3 flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[14px] text-[#525252] transition-ui hover:bg-[#f4f4f5] hover:text-[#171717]"
+          className="group mt-3 flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[14px] text-[#525252] transition-ui hover:bg-[#f4f4f5] hover:text-[#171717]"
         >
-          <LogOut className="h-4 w-4 shrink-0 text-[#737373]" strokeWidth={1.5} />
+          <LogOut
+            className="h-4 w-4 shrink-0 text-[#737373] transition-transform duration-150 group-hover:scale-105 group-hover:text-[#171717]"
+            strokeWidth={1.5}
+          />
           <span>Log out</span>
         </button>
       </div>
@@ -101,8 +117,12 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-[#fafafa] text-[#171717] flex">
-      <aside className="hidden w-60 shrink-0 border-r border-black/[0.08] bg-[#ffffff] lg:block">
-        <div className="sticky top-0 h-screen overflow-y-auto">{navContent}</div>
+      <aside
+        className="relative hidden w-60 shrink-0 border-r border-black/[0.08] bg-[#fdfbf7] bg-cover bg-center lg:block"
+        style={{ backgroundImage: "url('/login-dreamy-bg.jpg')" }}
+      >
+        <div className="pointer-events-none absolute inset-0 bg-[#fdfbf7]/82 backdrop-blur-[2px]" />
+        <div className="relative z-10 sticky top-0 h-screen overflow-y-auto">{navContent}</div>
       </aside>
 
       {drawerOpen && (
@@ -111,16 +131,20 @@ export function AppShell({
             className="fixed inset-0 bg-black/25"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="relative z-10 w-64 bg-white border-r border-black/[0.08] h-full overflow-y-auto">
+          <aside
+            className="relative z-10 w-64 bg-[#fdfbf7] bg-cover bg-center border-r border-black/[0.08] h-full overflow-y-auto"
+            style={{ backgroundImage: "url('/login-dreamy-bg.jpg')" }}
+          >
+            <div className="pointer-events-none absolute inset-0 bg-[#fdfbf7]/85 backdrop-blur-[2px]" />
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="absolute right-3 top-4 rounded-lg p-1.5 text-[#525252] hover:bg-[#f4f4f5]"
+              className="absolute right-3 top-4 z-20 rounded-lg p-1.5 text-[#525252] hover:bg-[#f4f4f5]"
               aria-label="Close navigation"
             >
               <X className="h-4 w-4" strokeWidth={1.5} />
             </button>
-            {navContent}
+            <div className="relative z-10 h-full">{navContent}</div>
           </aside>
         </div>
       )}
