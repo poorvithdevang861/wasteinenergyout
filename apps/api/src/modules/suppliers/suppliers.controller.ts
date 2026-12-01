@@ -295,7 +295,7 @@ export class SuppliersController {
               ) AS images
        FROM waste_listings wl
        JOIN feedstock_categories fc ON fc.id = wl.category_id
-       WHERE wl.supplier_profile_id = $1
+       WHERE wl.supplier_profile_id = $1 AND wl.status <> 'DELETED'
        ORDER BY wl.created_at DESC`,
       [spId],
     );
@@ -363,18 +363,52 @@ export class SuppliersController {
   async updateListingStatus(
     @Param('id') id: string,
     @CurrentUser() user: AuthUserContext,
-    @Body() body: { status?: 'ACTIVE' | 'PAUSED' | 'CLOSED'; quantityKg?: number },
+    @Body()
+    body: {
+      status?: 'ACTIVE' | 'PAUSED' | 'CLOSED';
+      title?: string;
+      categoryId?: string;
+      quantityKg?: number;
+      frequency?: string;
+      commercialPreference?: string;
+      expectedPricePerKgInr?: number | null;
+      collectionPreference?: string;
+      knownContamination?: string;
+    },
   ) {
     const spId = await this.getSupplierProfileId(user.organizationId);
     const updated = await queryOne(
       `UPDATE waste_listings SET
          status = COALESCE($3, status),
-         quantity_kg = COALESCE($4, quantity_kg),
-         remaining_quantity_kg = COALESCE($4, remaining_quantity_kg),
+         title = COALESCE($4, title),
+         category_id = COALESCE($5, category_id),
+         quantity_kg = COALESCE($6, quantity_kg),
+         remaining_quantity_kg = COALESCE($6, remaining_quantity_kg),
+         frequency = COALESCE($7, frequency),
+         commercial_preference = COALESCE($8, commercial_preference),
+         expected_price_per_kg_inr = COALESCE($9, expected_price_per_kg_inr),
+         collection_preference = COALESCE($10, collection_preference),
+         known_contamination = COALESCE($11, known_contamination),
          updated_at = NOW()
        WHERE id = $1 AND supplier_profile_id = $2
-       RETURNING id, status, quantity_kg::float AS "quantityKg"`,
-      [id, spId, body.status ?? null, body.quantityKg ?? null],
+       RETURNING id, status, title, category_id AS "categoryId", quantity_kg::float AS "quantityKg",
+                 frequency, commercial_preference AS "commercialPreference",
+                 expected_price_per_kg_inr::float AS "expectedPricePerKgInr",
+                 collection_preference AS "collectionPreference",
+                 known_contamination AS "knownContamination"`,
+      [
+        id,
+        spId,
+        body.status ?? null,
+        body.title ?? null,
+        body.categoryId ?? null,
+        body.quantityKg ?? null,
+        body.frequency ?? null,
+        body.commercialPreference ?? null,
+        body.expectedPricePerKgInr ?? null,
+        body.collectionPreference ?? null,
+        body.knownContamination ?? null,
+      ],
     );
     if (!updated) throw new NotFoundException('Listing not found');
     return updated;
@@ -386,13 +420,27 @@ export class SuppliersController {
   @Delete('listings/:id')
   async archiveListing(@Param('id') id: string, @CurrentUser() user: AuthUserContext) {
     const spId = await this.getSupplierProfileId(user.organizationId);
-    const updated = await queryOne(
-      `UPDATE waste_listings SET status = 'CLOSED', updated_at = NOW()
-       WHERE id = $1 AND supplier_profile_id = $2 RETURNING id, status`,
+    const linkedContract = await queryOne<{ id: string }>(
+      `SELECT id FROM supply_contracts WHERE listing_id = $1 LIMIT 1`,
+      [id],
+    );
+    if (linkedContract) {
+      const archived = await queryOne(
+        `UPDATE waste_listings SET status = 'DELETED', updated_at = NOW()
+         WHERE id = $1 AND supplier_profile_id = $2 RETURNING id, status`,
+        [id, spId],
+      );
+      if (!archived) throw new NotFoundException('Listing not found');
+      return { ...archived, deleted: true };
+    }
+    const deleted = await queryOne<{ id: string }>(
+      `DELETE FROM waste_listings
+       WHERE id = $1 AND supplier_profile_id = $2
+       RETURNING id`,
       [id, spId],
     );
-    if (!updated) throw new NotFoundException('Listing not found');
-    return updated;
+    if (!deleted) throw new NotFoundException('Listing not found');
+    return { id: deleted.id, deleted: true };
   }
 
   @ApiBearerAuth()

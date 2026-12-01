@@ -23,12 +23,12 @@ import { useAuth } from '../../lib/auth';
 
 const PLANT_NAV: NavGroup[] = [
   {
-    label: 'Sourcing & deals',
+    label: 'Sourcing & orders',
     items: [
       { to: '/plant', label: 'Overview', icon: LayoutDashboard, end: true },
       { to: '/plant/profile', label: 'Plant Profile', icon: Factory },
       { to: '/plant/suppliers', label: 'Find Waste Providers', icon: Search },
-      { to: '/plant/offers', label: 'Deals', icon: Handshake },
+      { to: '/plant/offers', label: 'Supply Orders', icon: Handshake },
     ],
   },
   {
@@ -153,6 +153,30 @@ export function PlantOverviewPage() {
   );
 }
 
+const MIN_BATCH_OPTIONS = [
+  { value: '50', label: '50 kg minimum' },
+  { value: '100', label: '100 kg minimum' },
+  { value: '150', label: '150 kg minimum' },
+  { value: '250', label: '250 kg minimum' },
+  { value: '500', label: '500 kg minimum' },
+  { value: '1000', label: '1,000 kg minimum' },
+];
+
+const MAX_CONTAMINATION_OPTIONS = [
+  { value: '2', label: 'Max 2% contamination' },
+  { value: '4', label: 'Max 4% contamination' },
+  { value: '5', label: 'Max 5% contamination' },
+  { value: '8', label: 'Max 8% contamination' },
+  { value: '10', label: 'Max 10% contamination' },
+];
+
+const SEGREGATION_RULE_OPTIONS = [
+  { value: 'Covered bins, zero plastic/glass', label: 'Covered bins, zero plastic/glass' },
+  { value: 'Segregated kitchen waste only', label: 'Segregated kitchen waste only' },
+  { value: 'No packaging or metal contaminants', label: 'No packaging or metal contaminants' },
+  { value: 'Pre-sorted market organics', label: 'Pre-sorted market organics' },
+];
+
 export function PlantProfilePage() {
   const qc = useQueryClient();
   const { data } = useQuery({
@@ -188,24 +212,11 @@ export function PlantProfilePage() {
     queryFn: () => apiFetch<Array<{ id: string; name: string }>>('/feedstock-categories', { skipAuth: true }),
   });
 
-  const [radiusKm, setRadiusKm] = useState('');
+  const [showAddRule, setShowAddRule] = useState(false);
   const [catId, setCatId] = useState('');
   const [minBatch, setMinBatch] = useState('150');
-  const [segReq, setSegReq] = useState('Covered bins, zero plastic/glass');
-
-  const updateRadius = useMutation({
-    mutationFn: () =>
-      apiFetch('/plants/me/profile', {
-        method: 'PUT',
-        body: JSON.stringify({
-          ...data!.profile,
-          serviceRadiusKm: Number(radiusKm || data!.profile.serviceRadiusKm),
-          supportedCollectionMethods: ['PLANT_PICKUP', 'SUPPLIER_DELIVERY', 'THIRD_PARTY_LOGISTICS'],
-          commercialModelsSupported: ['PAID_SUPPLY', 'FREE_SUPPLY', 'DISPOSAL_FEE'],
-        }),
-      }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['plant-profile'] }),
-  });
+  const [maxContam, setMaxContam] = useState('4');
+  const [segReq, setSegReq] = useState(SEGREGATION_RULE_OPTIONS[0].value);
 
   const addAcceptance = useMutation({
     mutationFn: () => {
@@ -225,11 +236,32 @@ export function PlantProfilePage() {
             {
               categoryId: targetId,
               minBatchKg: Number(minBatch),
-              maxContaminationPct: 4,
+              maxContaminationPct: Number(maxContam),
               segregationRequired: segReq,
             },
           ],
         }),
+      });
+    },
+    onSuccess: () => {
+      setShowAddRule(false);
+      qc.invalidateQueries({ queryKey: ['plant-profile'] });
+    },
+  });
+
+  const removeAcceptance = useMutation({
+    mutationFn: (categoryIdToRemove: string) => {
+      const remaining = (data?.acceptance ?? [])
+        .filter((a) => a.categoryId !== categoryIdToRemove)
+        .map((a) => ({
+          categoryId: a.categoryId,
+          minBatchKg: a.minBatchKg,
+          maxContaminationPct: a.maxContaminationPct,
+          segregationRequired: a.segregationRequired,
+        }));
+      return apiFetch('/plants/me/acceptance', {
+        method: 'PUT',
+        body: JSON.stringify({ rules: remaining }),
       });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['plant-profile'] }),
@@ -244,68 +276,105 @@ export function PlantProfilePage() {
             {data.profile.addressLine} · {data.profile.operationalHours} · Capacity{' '}
             {data.profile.dailyCapacityKg.toLocaleString('en-IN')} kg/day
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <label className="text-[13px] text-[#525252]">Service radius (km):</label>
-            <input
-              type="number"
-              value={radiusKm || String(data.profile.serviceRadiusKm)}
-              onChange={(e) => setRadiusKm(e.target.value)}
-              className="h-9 w-28 rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
-            />
-            <button
-              type="button"
-              onClick={() => updateRadius.mutate()}
-              className="h-9 rounded-lg bg-[#2f5d3a] px-4 text-[13px] font-medium text-white"
-            >
-              Update radius
-            </button>
-          </div>
         </div>
       )}
 
       <div className="mt-6 rounded-xl border border-black/[0.08] bg-white p-5">
-        <h3 className="text-[15px] font-medium text-[#171717]">Accepted waste categories</h3>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-[15px] font-medium text-[#171717]">Accepted waste categories</h3>
+            <p className="mt-0.5 text-[12px] text-[#737373]">
+              Configure which waste types and minimum batch sizes your plant accepts.
+            </p>
+          </div>
+          {!showAddRule && (
+            <button
+              type="button"
+              onClick={() => setShowAddRule(true)}
+              className="rounded-lg bg-[#2f5d3a] px-3.5 py-2 text-[13px] font-medium text-white hover:bg-[#254b2e]"
+            >
+              Add category
+            </button>
+          )}
+        </div>
+
         <div className="mt-3 divide-y divide-black/[0.06] text-[13px]">
           {data?.acceptance.map((a) => (
-            <div key={a.id} className="flex flex-wrap items-center justify-between py-3">
+            <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div>
                 <div className="font-medium text-[#171717]">{a.categoryName}</div>
                 <div className="text-[#525252]">{a.segregationRequired}</div>
               </div>
-              <div className="font-mono-tabular text-[12px] text-[#737373]">
-                Min {a.minBatchKg} kg · Max {a.maxContaminationPct}% contamination
+              <div className="flex items-center gap-3">
+                <span className="font-mono-tabular text-[12px] text-[#737373]">
+                  Min {a.minBatchKg} kg · Max {a.maxContaminationPct}% contamination
+                </span>
+                <button
+                  type="button"
+                  disabled={removeAcceptance.isPending}
+                  onClick={() => removeAcceptance.mutate(a.categoryId)}
+                  className="rounded-md border border-black/10 px-2.5 py-1 text-[12px] text-[#525252] hover:bg-[#f4f4f5] disabled:opacity-50"
+                >
+                  Remove
+                </button>
               </div>
             </div>
           ))}
+          {(data?.acceptance?.length ?? 0) === 0 && (
+            <div className="py-4 text-[13px] text-[#737373]">
+              No accepted waste categories configured yet. Click Add category to pick from the list.
+            </div>
+          )}
         </div>
 
-        <div className="mt-5 grid gap-3 border-t border-black/[0.08] pt-4 sm:grid-cols-4">
-          <SelectField
-            value={catId || categories[0]?.id || ''}
-            onChange={setCatId}
-            options={categories.map((c) => ({ value: c.id, label: c.name }))}
-          />
-          <input
-            type="number"
-            value={minBatch}
-            onChange={(e) => setMinBatch(e.target.value)}
-            placeholder="Min batch kg"
-            className="h-9 rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
-          />
-          <input
-            value={segReq}
-            onChange={(e) => setSegReq(e.target.value)}
-            placeholder="Segregation rule"
-            className="h-9 rounded-lg border border-black/12 px-2.5 text-[13px]"
-          />
-          <button
-            type="button"
-            onClick={() => addAcceptance.mutate()}
-            className="h-9 rounded-lg bg-[#171717] text-[13px] font-medium text-white"
-          >
-            Save acceptance rule
-          </button>
-        </div>
+        {showAddRule && (
+          <div className="mt-4 rounded-xl border border-black/[0.08] bg-[#fafafa] p-4">
+            <div className="text-[13px] font-medium text-[#171717]">Add accepted waste category</div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <SelectField
+                label="Waste category"
+                value={catId || categories[0]?.id || ''}
+                onChange={setCatId}
+                options={categories.map((c) => ({ value: c.id, label: c.name }))}
+              />
+              <SelectField
+                label="Minimum batch"
+                value={minBatch}
+                onChange={setMinBatch}
+                options={MIN_BATCH_OPTIONS}
+              />
+              <SelectField
+                label="Max contamination"
+                value={maxContam}
+                onChange={setMaxContam}
+                options={MAX_CONTAMINATION_OPTIONS}
+              />
+              <SelectField
+                label="Segregation rule"
+                value={segReq}
+                onChange={setSegReq}
+                options={SEGREGATION_RULE_OPTIONS}
+              />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAddRule(false)}
+                className="rounded-lg border border-black/10 bg-white px-3.5 py-2 text-[13px] text-[#525252] hover:bg-[#f4f4f5]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={addAcceptance.isPending || categories.length === 0}
+                onClick={() => addAcceptance.mutate()}
+                className="rounded-lg bg-[#2f5d3a] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#254b2e] disabled:opacity-60"
+              >
+                {addAcceptance.isPending ? 'Saving...' : 'Save category'}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </PlantShell>
   );
@@ -446,7 +515,23 @@ export function PlantDiscoverSuppliersPage() {
   const qc = useQueryClient();
   const { data: myProfile } = useQuery({
     queryKey: ['plant-profile'],
-    queryFn: () => apiFetch<{ profile: { id: string } }>('/plants/me/profile'),
+    queryFn: () =>
+      apiFetch<{
+        profile: {
+          id: string;
+          plantName: string;
+          plantType: string;
+          dailyCapacityKg: number;
+          serviceRadiusKm: number;
+          addressLine: string;
+          locality: string;
+          city: string;
+          latitude: number;
+          longitude: number;
+          operationalHours: string;
+          weighbridgeAvailable: boolean;
+        };
+      }>('/plants/me/profile'),
   });
   const { data: suppliers = [] } = useQuery({
     queryKey: ['discover-suppliers'],
@@ -467,7 +552,65 @@ export function PlantDiscoverSuppliersPage() {
       >('/discover/suppliers'),
   });
 
+  const [selectedLocalities, setSelectedLocalities] = useState<string[]>([]);
+  const [showAllLocalities, setShowAllLocalities] = useState(false);
+  const [localityToAdd, setLocalityToAdd] = useState('');
+  const [offerListingId, setOfferListingId] = useState<string | null>(null);
+  const [offerModel, setOfferModel] = useState<'PAID_SUPPLY' | 'FREE_SUPPLY' | 'DISPOSAL_FEE'>(
+    'PAID_SUPPLY',
+  );
+  const [offerPrice, setOfferPrice] = useState('1.5');
+  const [offerQty, setOfferQty] = useState('300');
   const [sentFor, setSentFor] = useState<string | null>(null);
+
+  const availableLocalities = Array.from(
+    new Set(suppliers.map((s) => s.locality).filter(Boolean)),
+  ).sort((a, b) => a.localeCompare(b));
+
+  const effectiveLocalities =
+    showAllLocalities || selectedLocalities.length > 0
+      ? selectedLocalities
+      : availableLocalities.length > 0
+        ? [availableLocalities[0]]
+        : [];
+
+  const filteredSuppliers = showAllLocalities
+    ? suppliers
+    : effectiveLocalities.length === 0
+      ? suppliers
+      : suppliers.filter((s) => effectiveLocalities.includes(s.locality));
+
+  const addableLocalities = availableLocalities.filter(
+    (loc) => showAllLocalities || !effectiveLocalities.includes(loc),
+  );
+
+  const handleSelectLocality = (value: string) => {
+    setLocalityToAdd(value);
+    if (!value) return;
+    if (value === '__ALL__') {
+      setShowAllLocalities(true);
+      setSelectedLocalities([]);
+      setLocalityToAdd('');
+      return;
+    }
+    setShowAllLocalities(false);
+    setSelectedLocalities((prev) => {
+      const base = prev.length > 0 ? prev : effectiveLocalities;
+      return base.includes(value) ? base : [...base, value];
+    });
+    setLocalityToAdd('');
+  };
+
+  const removeLocality = (loc: string) => {
+    const remaining = effectiveLocalities.filter((l) => l !== loc);
+    if (remaining.length === 0) {
+      setShowAllLocalities(true);
+      setSelectedLocalities([]);
+    } else {
+      setShowAllLocalities(false);
+      setSelectedLocalities(remaining);
+    }
+  };
 
   const sendOffer = useMutation({
     mutationFn: (s: { listingId: string; quantityKg: number }) =>
@@ -476,10 +619,10 @@ export function PlantDiscoverSuppliersPage() {
         body: JSON.stringify({
           listingId: s.listingId,
           plantId: myProfile!.profile.id,
-          quantityKg: s.quantityKg,
+          quantityKg: Number(offerQty) || s.quantityKg,
           frequency: 'DAILY',
-          commercialModel: 'PAID_SUPPLY',
-          pricePerKgInr: 1.5,
+          commercialModel: offerModel,
+          pricePerKgInr: offerModel === 'FREE_SUPPLY' ? 0 : Number(offerPrice) || 0,
           collectionMethod: 'PLANT_PICKUP',
           transportFeeInr: 0,
           transportPaidBy: 'PLANT',
@@ -491,15 +634,82 @@ export function PlantDiscoverSuppliersPage() {
         }),
       }),
     onSuccess: (_d, vars) => {
+      setOfferListingId(null);
       setSentFor(vars.listingId);
       qc.invalidateQueries({ queryKey: ['offers'] });
     },
   });
 
   return (
-    <PlantShell title="Discover suppliers">
+    <PlantShell title="Find waste providers">
+      <div className="mb-5 rounded-xl border border-black/[0.08] bg-white p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="text-[15px] font-medium text-[#171717]">Service localities</h2>
+            <p className="mt-0.5 text-[12px] text-[#737373]">
+              Pick one or more localities from the dropdown to see matching waste providers, or view all localities.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="w-64">
+              <SelectField
+                value={localityToAdd}
+                onChange={handleSelectLocality}
+                placeholder="Add locality..."
+                options={[
+                  { value: '__ALL__', label: 'All localities' },
+                  ...addableLocalities.map((loc) => ({ value: loc, label: loc })),
+                ]}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAllLocalities(true);
+                setSelectedLocalities([]);
+              }}
+              className={`h-9 rounded-lg border px-3.5 text-[13px] font-medium transition-ui ${
+                showAllLocalities
+                  ? 'border-[#2f5d3a] bg-[#edf4ef] text-[#1e4027]'
+                  : 'border-black/10 bg-white text-[#525252] hover:bg-[#f4f4f5]'
+              }`}
+            >
+              All localities
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {showAllLocalities ? (
+            <span className="inline-flex items-center rounded-full border border-[#2f5d3a]/20 bg-[#edf4ef] px-3 py-1 text-[12px] font-medium text-[#1e4027]">
+              Showing all localities ({suppliers.length})
+            </span>
+          ) : (
+            effectiveLocalities.map((loc) => (
+              <span
+                key={loc}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#2f5d3a]/25 bg-[#edf4ef] px-3 py-1 text-[12px] font-medium text-[#1e4027]"
+              >
+                {loc}
+                <button
+                  type="button"
+                  onClick={() => removeLocality(loc)}
+                  aria-label={`Remove ${loc}`}
+                  className="rounded-full px-1 text-[#2f5d3a] hover:bg-[#2f5d3a]/15"
+                >
+                  ×
+                </button>
+              </span>
+            ))
+          )}
+          <span className="ml-auto font-mono-tabular text-[12px] text-[#737373]">
+            {filteredSuppliers.length} {filteredSuppliers.length === 1 ? 'provider' : 'providers'} shown
+          </span>
+        </div>
+      </div>
+
       <div className="space-y-3">
-        {suppliers.map((s) => (
+        {filteredSuppliers.map((s) => (
           <div key={s.listingId} className="rounded-xl border border-black/[0.08] bg-white p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -518,14 +728,86 @@ export function PlantDiscoverSuppliersPage() {
                 </span>
                 <button
                   type="button"
-                  disabled={!myProfile?.profile.id || sentFor === s.listingId}
-                  onClick={() => sendOffer.mutate(s)}
-                  className="h-9 rounded-lg bg-[#2f5d3a] px-3.5 text-[13px] font-medium text-white disabled:opacity-60"
+                  disabled={sentFor === s.listingId}
+                  onClick={() => {
+                    setOfferListingId(s.listingId);
+                    setOfferQty(String(s.quantityKg));
+                  }}
+                  className="h-9 rounded-lg bg-[#2f5d3a] px-3.5 text-[13px] font-medium text-white hover:bg-[#254b2e] disabled:opacity-60"
                 >
                   {sentFor === s.listingId ? 'Request sent' : 'Send pickup offer'}
                 </button>
               </div>
             </div>
+
+            {offerListingId === s.listingId && (
+              <div className="mt-4 rounded-lg border border-black/10 bg-[#fafafa] p-4">
+                <div className="grid gap-3 sm:grid-cols-4">
+                  <SelectField
+                    label="Pricing"
+                    value={offerModel}
+                    onChange={(val) =>
+                      setOfferModel(val as 'PAID_SUPPLY' | 'FREE_SUPPLY' | 'DISPOSAL_FEE')
+                    }
+                    options={[
+                      { value: 'PAID_SUPPLY', label: 'Custom pricing (₹/kg)' },
+                      { value: 'FREE_SUPPLY', label: 'Free pickup (₹0/kg)' },
+                      { value: 'DISPOSAL_FEE', label: 'Disposal fee (₹/kg)' },
+                    ]}
+                  />
+                  <div>
+                    <label className="text-[11px] font-medium text-[#737373]">
+                      Custom price (₹/kg)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.1"
+                      disabled={offerModel === 'FREE_SUPPLY'}
+                      value={offerModel === 'FREE_SUPPLY' ? '0' : offerPrice}
+                      onChange={(e) => setOfferPrice(e.target.value)}
+                      placeholder="INR/kg"
+                      className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 font-mono-tabular text-[13px] disabled:bg-[#f4f4f5] disabled:text-[#737373]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-medium text-[#737373]">Quantity (kg)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={offerQty}
+                      onChange={(e) => setOfferQty(e.target.value)}
+                      placeholder="Qty kg"
+                      className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 font-mono-tabular text-[13px]"
+                    />
+                  </div>
+                  <div className="flex items-end gap-2">
+                    <button
+                      type="button"
+                      disabled={!myProfile?.profile.id || sendOffer.isPending}
+                      onClick={() => sendOffer.mutate(s)}
+                      className="h-9 flex-1 rounded-lg bg-[#2f5d3a] text-[13px] font-medium text-white hover:bg-[#254b2e] disabled:opacity-60"
+                    >
+                      {sendOffer.isPending ? 'Sending...' : 'Send offer'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOfferListingId(null)}
+                      className="h-9 rounded-lg border border-black/10 bg-white px-3 text-[13px] text-[#525252] hover:bg-[#f4f4f5]"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-2.5 font-mono-tabular text-[12px] text-[#525252]">
+                  Estimated batch value: ₹
+                  {(
+                    (offerModel === 'FREE_SUPPLY' ? 0 : Number(offerPrice) || 0) *
+                    (Number(offerQty) || 0)
+                  ).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                </div>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -533,9 +815,12 @@ export function PlantDiscoverSuppliersPage() {
   );
 }
 
-export function PlantOffersAgreementsPage(_props?: { tab?: 'offers' | 'agreements' }) {
+export function PlantOffersAgreementsPage(props?: { tab?: 'offers' | 'agreements' }) {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const [activeTab, setActiveTab] = useState<'pending' | 'orders'>(
+    props?.tab === 'agreements' ? 'orders' : 'pending',
+  );
 
   const { data: offers = [] } = useQuery({
     queryKey: ['offers'],
@@ -600,83 +885,98 @@ export function PlantOffersAgreementsPage(_props?: { tab?: 'offers' | 'agreement
   const openOffers = offers.filter((o) => o.status === 'PENDING' || o.status === 'COUNTERED');
 
   return (
-    <PlantShell title="Deals & incoming requests">
-      <div className="space-y-6">
-        <div>
-          <h2 className="mb-3 text-[15px] font-medium text-[#171717]">
-            Open requests ({openOffers.length})
-          </h2>
-          <div className="space-y-3">
-            {openOffers.map((o) => (
-              <OfferThreadCard
-                key={o.id}
-                offer={o}
-                currentOrgId={user?.organizationId}
-                counterpartyLabel={o.supplierName ?? ''}
-              />
-            ))}
-            {openOffers.length === 0 && (
-              <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
-                No pending requests. Reach out to providers under Find Waste Providers.
-              </div>
-            )}
-          </div>
-        </div>
+    <PlantShell title="Supply orders & incoming requests">
+      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-black/[0.08] bg-white p-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab('pending')}
+          className={`rounded-lg px-4 py-2 text-[13px] font-medium transition-ui ${
+            activeTab === 'pending'
+              ? 'bg-[#2f5d3a] text-white'
+              : 'text-[#525252] hover:bg-[#f4f4f5]'
+          }`}
+        >
+          Pending requests ({openOffers.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('orders')}
+          className={`rounded-lg px-4 py-2 text-[13px] font-medium transition-ui ${
+            activeTab === 'orders'
+              ? 'bg-[#2f5d3a] text-white'
+              : 'text-[#525252] hover:bg-[#f4f4f5]'
+          }`}
+        >
+          Active supply orders ({contracts.length})
+        </button>
+      </div>
 
-        <div>
-          <h2 className="mb-3 text-[15px] font-medium text-[#171717]">
-            Confirmed deals ({contracts.length})
-          </h2>
-          <div className="space-y-3">
-            {contracts.map((c) => {
-              const bookedCol =
-                collectionsByContract.get(c.id) ?? collectionsByContract.get(c.contractNumber);
-              return (
-                <div
-                  key={c.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/[0.08] bg-white p-5"
-                >
-                  <div>
-                    <div className="font-mono-tabular text-[12px] text-[#737373]">
-                      {c.contractNumber} · {c.categoryName}
-                    </div>
-                    <div className="mt-1 text-[16px] font-medium text-[#171717]">
-                      {c.supplierName}
-                    </div>
+      {activeTab === 'pending' ? (
+        <div className="space-y-3">
+          {openOffers.map((o) => (
+            <OfferThreadCard
+              key={o.id}
+              offer={o}
+              currentOrgId={user?.organizationId}
+              counterpartyLabel={o.supplierName ?? ''}
+            />
+          ))}
+          {openOffers.length === 0 && (
+            <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
+              No pending requests. Reach out to providers under Find Waste Providers.
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {contracts.map((c) => {
+            const bookedCol =
+              collectionsByContract.get(c.id) ?? collectionsByContract.get(c.contractNumber);
+            return (
+              <div
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/[0.08] bg-white p-5"
+              >
+                <div>
+                  <div className="font-mono-tabular text-[12px] text-[#737373]">
+                    {c.contractNumber} · {c.categoryName}
                   </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-mono-tabular text-[13px]">
-                      {c.quantityKg.toLocaleString('en-IN')} kg ·{' '}
-                      {PLANT_PRICING_LABELS[c.commercialModel] ?? c.commercialModel} · ₹
-                      {c.pricePerKgInr}/kg
-                    </span>
-                    {bookedCol ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-md border border-[#2f5d3a]/25 bg-[#edf4ef] px-2.5 py-1 font-mono-tabular text-[12px] text-[#1e4027]">
-                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        {PLANT_STATUS_LABELS[bookedCol.status] ?? bookedCol.status}
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={schedulePickup.isPending}
-                        onClick={() => schedulePickup.mutate(c)}
-                        className="h-8 rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white hover:bg-[#254b2e]"
-                      >
-                        Schedule incoming pickup
-                      </button>
-                    )}
+                  <div className="mt-1 text-[16px] font-medium text-[#171717]">
+                    {c.supplierName}
                   </div>
                 </div>
-              );
-            })}
-            {contracts.length === 0 && (
-              <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
-                No confirmed deals yet.
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-mono-tabular text-[13px]">
+                    {c.quantityKg.toLocaleString('en-IN')} kg ·{' '}
+                    {PLANT_PRICING_LABELS[c.commercialModel] ?? c.commercialModel} · ₹
+                    {c.pricePerKgInr}/kg
+                  </span>
+                  {bookedCol ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-[#2f5d3a]/25 bg-[#edf4ef] px-2.5 py-1 font-mono-tabular text-[12px] text-[#1e4027]">
+                      <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      {PLANT_STATUS_LABELS[bookedCol.status] ?? bookedCol.status}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={schedulePickup.isPending}
+                      onClick={() => schedulePickup.mutate(c)}
+                      className="h-8 rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white hover:bg-[#254b2e]"
+                    >
+                      Schedule incoming pickup
+                    </button>
+                  )}
+                </div>
               </div>
-            )}
-          </div>
+            );
+          })}
+          {contracts.length === 0 && (
+            <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
+              No active supply orders yet.
+            </div>
+          )}
         </div>
-      </div>
+      )}
     </PlantShell>
   );
 }
@@ -735,6 +1035,8 @@ export function PlantDeliveriesInspectionPage() {
 
   const pendingChecks = collections.filter((c) => c.status !== 'INSPECTED' && c.status !== 'CANCELLED');
   const completedChecks = collections.filter((c) => c.status === 'INSPECTED');
+  const [checkTab, setCheckTab] = useState<'pending' | 'completed'>('pending');
+  const visibleChecks = checkTab === 'pending' ? pendingChecks : completedChecks;
 
   const renderCollectionCard = (c: (typeof collections)[number]) => (
     <div key={c.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
@@ -849,29 +1151,42 @@ export function PlantDeliveriesInspectionPage() {
 
   return (
     <PlantShell title="Incoming pickups & weight check">
-      <div className="space-y-6">
-        <div>
-          <h2 className="mb-3 text-[15px] font-medium text-[#171717]">
+      <div className="space-y-5">
+        <div className="inline-flex rounded-lg border border-black/[0.08] bg-white p-1">
+          <button
+            type="button"
+            onClick={() => setCheckTab('pending')}
+            className={`rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-ui ${
+              checkTab === 'pending'
+                ? 'bg-[#2f5d3a] text-white'
+                : 'text-[#525252] hover:text-[#171717]'
+            }`}
+          >
             Awaiting arrival &amp; weight check ({pendingChecks.length})
-          </h2>
-          <div className="space-y-3">
-            {pendingChecks.map(renderCollectionCard)}
-            {pendingChecks.length === 0 && (
-              <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
-                No incoming trucks awaiting weight check right now.
-              </div>
-            )}
-          </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setCheckTab('completed')}
+            className={`rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-ui ${
+              checkTab === 'completed'
+                ? 'bg-[#2f5d3a] text-white'
+                : 'text-[#525252] hover:text-[#171717]'
+            }`}
+          >
+            Checked &amp; accepted loads ({completedChecks.length})
+          </button>
         </div>
 
-        {completedChecks.length > 0 && (
-          <div>
-            <h2 className="mb-3 text-[15px] font-medium text-[#171717]">
-              Checked &amp; accepted loads ({completedChecks.length})
-            </h2>
-            <div className="space-y-3">{completedChecks.map(renderCollectionCard)}</div>
-          </div>
-        )}
+        <div className="space-y-3">
+          {visibleChecks.map(renderCollectionCard)}
+          {visibleChecks.length === 0 && (
+            <div className="rounded-xl border border-black/[0.08] bg-white p-8 text-center text-[13px] text-[#737373]">
+              {checkTab === 'pending'
+                ? 'No incoming trucks awaiting weight check right now.'
+                : 'No checked & accepted loads yet.'}
+            </div>
+          )}
+        </div>
       </div>
     </PlantShell>
   );

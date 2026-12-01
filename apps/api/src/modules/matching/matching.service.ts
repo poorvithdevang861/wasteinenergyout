@@ -326,7 +326,6 @@ export class MatchingService {
       [categoryId ?? null],
     );
 
-    const maxRadius = Number(plant.service_radius_km);
     return listings
       .map((l) => ({
         listingId: l.id,
@@ -344,7 +343,6 @@ export class MatchingService {
         verificationStatus: l.verification_status,
         distanceKm: haversineDistanceKm(plant.latitude, plant.longitude, l.latitude, l.longitude),
       }))
-      .filter((l) => l.distanceKm <= maxRadius * 1.5)
       .sort((a, b) => a.distanceKm - b.distanceKm);
   }
 }

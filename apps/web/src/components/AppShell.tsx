@@ -125,22 +125,22 @@ export function AppShell({
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-black/[0.08] bg-[#ffffff]/95 px-4 backdrop-blur-sm sm:px-6">
-          <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between border-b border-black/[0.08] bg-[#ffffff]/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/[0.09] text-[#525252] lg:hidden"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-black/[0.09] text-[#525252] lg:hidden"
               aria-label="Open navigation"
             >
               <Menu className="h-4 w-4" strokeWidth={1.5} />
             </button>
-            <h1 className="text-[16px] font-medium text-[#171717]">{title}</h1>
+            <h1 className="truncate text-[16px] font-medium text-[#171717]">{title}</h1>
           </div>
 
           {user && (
-            <div className="hidden sm:block">
+            <div className="hidden shrink-0 sm:block">
               <VerificationStrip
                 status={user.verificationStatus}
                 badges={user.badges}
@@ -150,7 +150,7 @@ export function AppShell({
           )}
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6">
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:px-8">
           {children}
         </main>
       </div>

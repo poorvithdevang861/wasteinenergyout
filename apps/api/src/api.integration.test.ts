@@ -104,9 +104,13 @@ describe('BioSetu API End-to-End Integration', () => {
       .set('Authorization', `Bearer ${supplierToken}`)
       .expect(200);
 
-    expect(discover.body.matches.length).toBeGreaterThanOrEqual(1);
+    expect(discover.body.matches.length).toBeGreaterThanOrEqual(4);
     expect(discover.body.matches[0].reasons.length).toBeGreaterThanOrEqual(3);
-    plantProfileId = discover.body.matches[0].plantProfileId;
+    const peenyaMatch = discover.body.matches.find((m: { locality: string }) =>
+      m.locality.includes('Peenya'),
+    );
+    expect(peenyaMatch).toBeDefined();
+    plantProfileId = peenyaMatch.plantProfileId;
 
     const discoverLocal = await request(app.getHttpServer())
       .get(
@@ -352,8 +356,44 @@ describe('BioSetu API End-to-End Integration', () => {
     await request(app.getHttpServer())
       .patch(`/api/v1/supplier/listings/${listingId}`)
       .set('Authorization', `Bearer ${supplierToken}`)
-      .send({ status: 'ACTIVE', quantityKg: 1100 })
+      .send({ status: 'ACTIVE', title: 'Updated Supplier Listing Title', quantityKg: 1100 })
       .expect(200);
+
+    const tempListingRes = await request(app.getHttpServer())
+      .post('/api/v1/supplier/listings')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .send({
+        categoryId,
+        title: 'Temporary Listing To Delete',
+        quantityKg: 120,
+        frequency: 'ONE_TIME',
+        availableFrom: '2026-12-01',
+        availableUntil: '2026-12-31',
+        sourceDescription: 'Kitchen waste',
+        storageConditions: 'Covered bins',
+        knownContamination: 'None declared',
+        commercialPreference: 'OPEN_TO_NEGOTIATION',
+        collectionPreference: 'PLANT_PICKUP',
+        motivation: 'RELIABLE_COLLECTION',
+        locality: 'Indiranagar',
+        city: 'Bangalore',
+        latitude: 12.9716,
+        longitude: 77.6412,
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/supplier/listings/${tempListingRes.body.id}`)
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(200);
+
+    const afterDeleteListings = await request(app.getHttpServer())
+      .get('/api/v1/supplier/listings')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(200);
+    expect(
+      afterDeleteListings.body.some((l: { id: string }) => l.id === tempListingRes.body.id),
+    ).toBe(false);
 
     await request(app.getHttpServer())
       .get('/api/v1/supplier/referrals')
@@ -609,7 +649,7 @@ describe('BioSetu API End-to-End Integration', () => {
       .send({
         businessName: 'Ulsoor Market Vendors',
         contactPerson: 'Deepak Nair',
-        phone: '+919845099887',
+        phone: `+919845${String(Date.now()).slice(-6)}`,
         businessType: 'FRUIT_VEG_MARKET',
         city: 'Bangalore',
         locality: 'Ulsoor',

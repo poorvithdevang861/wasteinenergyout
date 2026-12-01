@@ -36,8 +36,8 @@ const SUPPLIER_NAV: NavGroup[] = [
     items: [
       { to: '/supplier', label: 'Overview', icon: LayoutDashboard, end: true },
       { to: '/supplier/listings', label: 'My Waste', icon: Package },
-      { to: '/supplier/plants', label: 'Find Biogas Consumers', icon: MapPin },
-      { to: '/supplier/offers', label: 'Deals', icon: Handshake },
+      { to: '/supplier/plants', label: 'Find Consumers', icon: MapPin },
+      { to: '/supplier/offers', label: 'Supply Orders', icon: Handshake },
       { to: '/supplier/collections', label: 'Collections', icon: Truck },
       { to: '/supplier/transactions', label: 'Payments', icon: ReceiptIndianRupee },
     ],
@@ -402,11 +402,13 @@ export function SupplierListingsPage() {
         Array<{
           id: string;
           title: string;
+          categoryId?: string;
           categoryName: string;
           quantityKg: number;
           frequency: string;
           availableFrom: string;
           availableUntil: string;
+          knownContamination?: string;
           commercialPreference: string;
           expectedPricePerKgInr: number | null;
           collectionPreference: string;
@@ -441,6 +443,17 @@ export function SupplierListingsPage() {
   const [publishNotice, setPublishNotice] = useState<string | null>(null);
   const [uploadingListingId, setUploadingListingId] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [editingListingId, setEditingListingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({
+    title: '',
+    categoryId: '',
+    quantityKg: '',
+    frequency: 'DAILY',
+    commercialPreference: 'OPEN_TO_NEGOTIATION',
+    collectionPreference: 'PLANT_PICKUP',
+    knownContamination: '',
+  });
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const effectiveCategoryId = form.categoryId || categories[0]?.id || '';
 
@@ -489,6 +502,45 @@ export function SupplierListingsPage() {
         body: JSON.stringify({ status }),
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['supplier-listings'] }),
+  });
+
+  const editMutation = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: {
+        title: string;
+        categoryId?: string;
+        quantityKg: number;
+        frequency: string;
+        commercialPreference: string;
+        collectionPreference: string;
+        knownContamination: string;
+      };
+    }) =>
+      apiFetch(`/supplier/listings/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      setEditingListingId(null);
+      qc.invalidateQueries({ queryKey: ['supplier-listings'] });
+      qc.invalidateQueries({ queryKey: ['supplier-overview'] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/supplier/listings/${id}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      setConfirmDeleteId(null);
+      qc.invalidateQueries({ queryKey: ['supplier-listings'] });
+      qc.invalidateQueries({ queryKey: ['supplier-overview'] });
+    },
   });
 
   const uploadImage = async (listingId: string, file: File) => {
@@ -653,9 +705,11 @@ export function SupplierListingsPage() {
         </form>
       </div>
 
-      {uploadError && (
+      {(uploadError || editMutation.error || deleteMutation.error) && (
         <div className="mt-4 rounded-lg border border-[#dc2626]/25 bg-[#fef2f2] p-3 text-[13px] text-[#dc2626]">
-          {uploadError}
+          {uploadError ||
+            (editMutation.error as Error | null)?.message ||
+            (deleteMutation.error as Error | null)?.message}
         </div>
       )}
 
@@ -705,13 +759,66 @@ export function SupplierListingsPage() {
                   onSelectFile={(f) => void uploadImage(l.id, f)}
                 />
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Link
                   to={`/supplier/plants?listingId=${l.id}`}
                   className="rounded-lg bg-[#2f5d3a] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#254b2e]"
                 >
-                  Find Biogas Consumers
+                  Find Consumers
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDeleteId(null);
+                    setEditingListingId(l.id);
+                    setEditForm({
+                      title: l.title,
+                      categoryId:
+                        l.categoryId ||
+                        categories.find((c) => c.name === l.categoryName)?.id ||
+                        categories[0]?.id ||
+                        '',
+                      quantityKg: String(l.quantityKg),
+                      frequency: l.frequency,
+                      commercialPreference: l.commercialPreference,
+                      collectionPreference: l.collectionPreference,
+                      knownContamination: l.knownContamination ?? 'None declared',
+                    });
+                  }}
+                  className="rounded-lg border border-black/10 px-3 py-1.5 text-[12px] text-[#171717] hover:bg-[#f4f4f5]"
+                >
+                  Edit
+                </button>
+                {confirmDeleteId === l.id ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => deleteMutation.mutate(l.id)}
+                      className="rounded-lg bg-[#dc2626] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#b91c1c] disabled:opacity-60"
+                    >
+                      Confirm delete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="rounded-lg border border-black/10 px-3 py-1.5 text-[12px] text-[#525252] hover:bg-[#f4f4f5]"
+                    >
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingListingId(null);
+                      setConfirmDeleteId(l.id);
+                    }}
+                    className="rounded-lg border border-[#dc2626]/25 px-3 py-1.5 text-[12px] text-[#dc2626] hover:bg-[#fef2f2]"
+                  >
+                    Delete
+                  </button>
+                )}
                 {l.status === 'ACTIVE' ? (
                   <button
                     type="button"
@@ -731,6 +838,108 @@ export function SupplierListingsPage() {
                 )}
               </div>
             </div>
+
+            {editingListingId === l.id && (
+              <div className="mt-4 rounded-xl border border-black/[0.08] bg-[#fafafa] p-4">
+                <div className="text-[13px] font-medium text-[#171717]">Edit waste listing</div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div>
+                    <label className="text-[11px] font-medium text-[#737373]">Waste title</label>
+                    <input
+                      value={editForm.title}
+                      onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
+                      className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
+                    />
+                  </div>
+                  <SelectField
+                    label="Category"
+                    value={editForm.categoryId}
+                    onChange={(v) => setEditForm((f) => ({ ...f, categoryId: v }))}
+                    options={categories.map((c) => ({ value: c.id, label: c.name }))}
+                  />
+                  <div>
+                    <label className="text-[11px] font-medium text-[#737373]">Quantity (kg)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={editForm.quantityKg}
+                      onChange={(e) => setEditForm((f) => ({ ...f, quantityKg: e.target.value }))}
+                      className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 font-mono-tabular text-[13px]"
+                    />
+                  </div>
+                  <SelectField
+                    label="Frequency"
+                    value={editForm.frequency}
+                    onChange={(v) => setEditForm((f) => ({ ...f, frequency: v }))}
+                    options={[
+                      { value: 'DAILY', label: 'Daily' },
+                      { value: 'WEEKLY', label: 'Weekly' },
+                      { value: 'ONE_TIME', label: 'One-time batch' },
+                    ]}
+                  />
+                  <SelectField
+                    label="Pricing preference"
+                    value={editForm.commercialPreference}
+                    onChange={(v) => setEditForm((f) => ({ ...f, commercialPreference: v }))}
+                    options={[
+                      { value: 'OPEN_TO_NEGOTIATION', label: 'Open to offers' },
+                      { value: 'PAID_SUPPLY', label: 'Custom price per kg' },
+                      { value: 'FREE_SUPPLY', label: 'Free pickup' },
+                    ]}
+                  />
+                  <SelectField
+                    label="Pickup / delivery"
+                    value={editForm.collectionPreference}
+                    onChange={(v) => setEditForm((f) => ({ ...f, collectionPreference: v }))}
+                    options={[
+                      { value: 'PLANT_PICKUP', label: 'Consumer pickup' },
+                      { value: 'SUPPLIER_DELIVERY', label: 'Provider delivery' },
+                      { value: 'EITHER', label: 'Either pickup or delivery' },
+                    ]}
+                  />
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <input
+                    value={editForm.knownContamination}
+                    onChange={(e) =>
+                      setEditForm((f) => ({ ...f, knownContamination: e.target.value }))
+                    }
+                    placeholder="Contamination or handling notes"
+                    className="h-9 min-w-[220px] flex-1 rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
+                  />
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingListingId(null)}
+                      className="rounded-lg border border-black/10 bg-white px-3.5 py-2 text-[12px] text-[#525252] hover:bg-[#f4f4f5]"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={editMutation.isPending || !editForm.title.trim()}
+                      onClick={() =>
+                        editMutation.mutate({
+                          id: l.id,
+                          payload: {
+                            title: editForm.title.trim(),
+                            ...(editForm.categoryId ? { categoryId: editForm.categoryId } : {}),
+                            quantityKg: Number(editForm.quantityKg) || l.quantityKg,
+                            frequency: editForm.frequency,
+                            commercialPreference: editForm.commercialPreference,
+                            collectionPreference: editForm.collectionPreference,
+                            knownContamination: editForm.knownContamination,
+                          },
+                        })
+                      }
+                      className="rounded-lg bg-[#2f5d3a] px-4 py-2 text-[12px] font-medium text-white hover:bg-[#254b2e] disabled:opacity-60"
+                    >
+                      {editMutation.isPending ? 'Saving...' : 'Save changes'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -755,7 +964,7 @@ export function SupplierDiscoverPlantsPage() {
     selectedListingId || listings.find((l) => l.status === 'ACTIVE')?.id || listings[0]?.id || '';
   const [selectedLocality, setSelectedLocality] = useState('');
   const [offerPlantId, setOfferPlantId] = useState<string | null>(null);
-  const [offerModel, setOfferModel] = useState<'PAID_SUPPLY' | 'FREE_SUPPLY'>('PAID_SUPPLY');
+  const [offerModel, setOfferModel] = useState<'PAID_SUPPLY' | 'FREE_SUPPLY' | 'DISPOSAL_FEE'>('PAID_SUPPLY');
   const [offerPrice, setOfferPrice] = useState('1.5');
   const [offerQty, setOfferQty] = useState('300');
   const [offerSuccess, setOfferSuccess] = useState<string | null>(null);
@@ -827,7 +1036,7 @@ export function SupplierDiscoverPlantsPage() {
   });
 
   return (
-    <SupplierShell title="Find biogas consumers">
+    <SupplierShell title="Find consumers">
       <div className="flex flex-wrap items-end gap-4 rounded-xl border border-black/[0.08] bg-white p-5">
         <div className="min-w-[240px] flex-1">
           <SelectField
@@ -876,17 +1085,17 @@ export function SupplierDiscoverPlantsPage() {
 
       {!activeListingId && (
         <div className="mt-6 rounded-xl border border-black/[0.08] bg-white p-8 text-center text-[14px] text-[#525252]">
-          Publish a waste batch first to view compatible biogas consumers in Bangalore.
+          Publish a waste batch first to view compatible consumers in Bangalore.
         </div>
       )}
 
       {activeListingId && isLoading && (
-        <div className="mt-6 text-[13px] text-[#737373]">Finding verified biogas consumers...</div>
+        <div className="mt-6 text-[13px] text-[#737373]">Finding verified consumers...</div>
       )}
 
       {matchResult?.noMatchFallback && (
         <div className="mt-6 rounded-xl border border-[#b45309]/25 bg-[#fef6e7] p-6">
-          <h3 className="text-[16px] font-medium text-[#171717]">No matching biogas consumers in this selection</h3>
+          <h3 className="text-[16px] font-medium text-[#171717]">No matching consumers in this selection</h3>
           <p className="mt-1 text-[13px] text-[#525252]">
             {selectedLocality
               ? `No verified consumer accepting this waste category was found serving ${selectedLocality}.`
@@ -935,42 +1144,43 @@ export function SupplierDiscoverPlantsPage() {
             </div>
 
             {offerPlantId === m.plantProfileId ? (
-              <div className="mt-4 grid gap-3 rounded-lg border border-black/10 p-4 sm:grid-cols-4">
-                <SelectField
-                  value={offerModel}
-                  onChange={(val) => setOfferModel(val as 'PAID_SUPPLY' | 'FREE_SUPPLY')}
-                  options={[
-                    { value: 'PAID_SUPPLY', label: 'Get paid per kg' },
-                    { value: 'FREE_SUPPLY', label: 'Free pickup' },
-                  ]}
-                />
-                <input
-                  type="number"
-                  step="0.1"
-                  value={offerPrice}
-                  onChange={(e) => setOfferPrice(e.target.value)}
-                  placeholder="INR/kg"
-                  className="h-9 rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
-                />
-                <input
-                  type="number"
-                  value={offerQty}
-                  onChange={(e) => setOfferQty(e.target.value)}
-                  placeholder="Qty kg"
-                  className="h-9 rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
-                />
-                <div className="flex gap-2">
+              <div className="mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-black/10 bg-[#fafafa] p-4">
+                <div className="min-w-[160px] flex-1">
+                  <label className="text-[11px] font-medium text-[#737373]">Quantity (kg)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={offerQty}
+                    onChange={(e) => setOfferQty(e.target.value)}
+                    placeholder="Qty kg"
+                    className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 font-mono-tabular text-[13px]"
+                  />
+                </div>
+                <div className="flex-1 text-[12px] text-[#525252]">
+                  {m.matchingRequirements[0]
+                    ? `Consumer rate: ₹${m.matchingRequirements[0].ratePerKgInr.toFixed(2)}/kg (${m.matchingRequirements[0].commercialModel.replaceAll('_', ' ').toLowerCase()})`
+                    : 'Pricing will be set by the consumer on offer review.'}
+                </div>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => sendOffer.mutate(m.plantProfileId)}
-                    className="h-9 flex-1 rounded-lg bg-[#2f5d3a] text-[13px] font-medium text-white"
+                    disabled={sendOffer.isPending}
+                    onClick={() => {
+                      const req = m.matchingRequirements[0];
+                      setOfferModel(
+                        req?.commercialModel === 'FREE_SUPPLY' ? 'FREE_SUPPLY' : 'PAID_SUPPLY',
+                      );
+                      setOfferPrice(String(req?.ratePerKgInr ?? 1.5));
+                      sendOffer.mutate(m.plantProfileId);
+                    }}
+                    className="h-9 rounded-lg bg-[#2f5d3a] px-4 text-[13px] font-medium text-white hover:bg-[#254b2e] disabled:opacity-60"
                   >
-                    Send
+                    {sendOffer.isPending ? 'Sending...' : 'Send request'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setOfferPlantId(null)}
-                    className="h-9 rounded-lg border border-black/10 px-3 text-[13px]"
+                    className="h-9 rounded-lg border border-black/10 bg-white px-3 text-[13px] text-[#525252] hover:bg-[#f4f4f5]"
                   >
                     Cancel
                   </button>
@@ -1056,7 +1266,7 @@ export function SupplierOffersPage() {
   }
 
   return (
-    <SupplierShell title="Deals & requests">
+    <SupplierShell title="Supply orders & requests">
       <div className="space-y-6">
         <div>
           <div className="mb-3 flex items-center justify-between">
@@ -1090,7 +1300,7 @@ export function SupplierOffersPage() {
         <div>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-[15px] font-medium text-[#171717]">
-              Confirmed deals ({contracts.length})
+              Active supply orders ({contracts.length})
             </h2>
             <Link
               to="/supplier/collections"
@@ -1134,7 +1344,7 @@ export function SupplierOffersPage() {
                         </span>
                       ) : (
                         <span className="text-[12px] text-[#737373]">
-                          Deal confirmed — no pickup booked yet
+                          Order confirmed — no pickup booked yet
                         </span>
                       )}
                     </div>
@@ -1146,7 +1356,7 @@ export function SupplierOffersPage() {
                         className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-black/10 px-3 text-[12px] text-[#525252] hover:text-[#171717]"
                       >
                         <Repeat className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        Repeat deal
+                        Repeat order
                       </button>
                       {bookedCol ? (
                         <Link
@@ -1170,7 +1380,7 @@ export function SupplierOffersPage() {
             })}
             {contracts.length === 0 && (
               <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
-                No confirmed deals yet. Confirm an open request above to unlock pickups.
+                No active supply orders yet. Confirm an open request above to unlock pickups.
               </div>
             )}
           </div>
@@ -1383,7 +1593,7 @@ export function SupplierCollectionsPage() {
                     to="/supplier/plants"
                     className="inline-flex h-8 items-center rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white hover:bg-[#254b2e]"
                   >
-                    Find Biogas Consumers
+                    Find Consumers
                   </Link>
                   <Link
                     to="/supplier/offers"

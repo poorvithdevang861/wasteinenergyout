@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Flame, KeyRound, Leaf, Lock, Mail, Phone, Shield } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BrandMark } from '../../components/BrandMark';
 import { SelectField } from '../../components/SelectField';
@@ -39,13 +39,16 @@ const ROLE_SHORT_LABEL: Record<WorkflowPortal, string> = {
 
 function MinimalAuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f7f4ee] text-[#1f1b16] flex flex-col">
-      <div className="mx-auto flex w-full max-w-5xl items-center px-4 py-5 sm:px-6">
+    <div className="min-h-screen bg-[#f7f4ee] text-[#1f1b16] flex flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mb-6 flex flex-col items-center text-center">
         <Link to="/" className="inline-flex">
-          <BrandMark />
+          <BrandMark size="lg" />
         </Link>
+        <span className="mt-1.5 font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[#7b7266]">
+          Organic Waste-to-Energy Portal
+        </span>
       </div>
-      <div className="flex flex-1 items-center justify-center px-4 pb-16">{children}</div>
+      <div className="w-full flex justify-center">{children}</div>
     </div>
   );
 }
@@ -167,8 +170,39 @@ export function LoginPage({ portal }: { portal?: WorkflowPortal }) {
 
   return (
     <MinimalAuthShell>
-      <div className="w-full max-w-md rounded-2xl border border-black/10 bg-[#fdfbf7] p-6 sm:p-7">
-        <h1 className="text-[22px] font-medium text-[#1f1b16]">{title}</h1>
+      <div className="w-full max-w-[480px] rounded-2xl border border-black/[0.08] bg-[#fdfbf7] p-5 shadow-[0_1px_2px_rgba(31,27,22,0.04),0_12px_32px_-8px_rgba(31,27,22,0.08)] sm:p-8">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="font-serif-display text-[28px] leading-tight text-[#1f1b16]">{title}</h1>
+            <p className="mt-1 text-[13px] text-[#5e554a]">
+              Enter your workspace or choose a demo profile below
+            </p>
+          </div>
+          {portal !== 'PLATFORM' && (
+            <div className="inline-flex shrink-0 rounded-lg border border-black/[0.08] bg-[#f7f4ee] p-0.5">
+              <button
+                type="button"
+                onClick={() => setUseOtp(false)}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium transition-ui ${
+                  !useOtp ? 'bg-white text-[#1f1b16] shadow-xs' : 'text-[#7b7266] hover:text-[#1f1b16]'
+                }`}
+              >
+                <Mail className="h-3.5 w-3.5" strokeWidth={1.5} />
+                Email
+              </button>
+              <button
+                type="button"
+                onClick={() => setUseOtp(true)}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium transition-ui ${
+                  useOtp ? 'bg-white text-[#1f1b16] shadow-xs' : 'text-[#7b7266] hover:text-[#1f1b16]'
+                }`}
+              >
+                <Phone className="h-3.5 w-3.5" strokeWidth={1.5} />
+                OTP
+              </button>
+            </div>
+          )}
+        </div>
 
         {error && (
           <div className="mt-4 rounded-lg border border-[#dc2626]/25 bg-[#fef2f2] p-3 text-[13px] text-[#dc2626]">
@@ -177,86 +211,130 @@ export function LoginPage({ portal }: { portal?: WorkflowPortal }) {
         )}
 
         {demoProfiles.length > 0 && (
-          <div className="mt-4">
-            <div className="text-[12px] font-medium text-[#5e554a]">Demo profiles</div>
-            <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-5">
+            <div className="text-[12px] font-medium text-[#5e554a]">Quick demo access</div>
+            <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {groupedOrder.flatMap((group) =>
                 demoProfiles
                   .filter((p) => p.orgType === group)
-                  .map((p) => (
+                  .map((p) => {
+                    const RoleIcon =
+                      group === 'SUPPLIER' ? Leaf : group === 'PLANT' ? Flame : Shield;
+                    const roleHint =
+                      group === 'SUPPLIER'
+                        ? 'Post & supply waste'
+                        : group === 'PLANT'
+                          ? 'Buy & track energy'
+                          : 'Platform operations';
+                    return (
                       <button
-                      key={p.userId}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => enterDemoProfile(p)}
-                      title={`${p.organizationName} (${p.city})`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-black/12 bg-white px-3.5 py-2 text-[13px] font-medium text-[#1f1b16] transition-ui hover:border-[#2f5d3a] hover:bg-[#edf4ef] disabled:opacity-60"
-                    >
-                      <span>{ROLE_SHORT_LABEL[group]}</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-[#2f5d3a]" strokeWidth={1.5} />
-                    </button>
-                  )),
+                        key={p.userId}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => enterDemoProfile(p)}
+                        title={`${p.organizationName} (${p.city})`}
+                        className="group flex items-center justify-between rounded-xl border border-black/[0.09] bg-white px-3.5 py-2.5 text-left transition-ui hover:border-[#2f5d3a] hover:bg-[#edf4ef]/60 disabled:opacity-60"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#edf4ef] text-[#2f5d3a]">
+                            <RoleIcon className="h-4 w-4" strokeWidth={1.5} />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate text-[13px] font-medium text-[#1f1b16]">
+                              {ROLE_SHORT_LABEL[group]}
+                            </div>
+                            <div className="truncate text-[11px] text-[#7b7266]">{roleHint}</div>
+                          </div>
+                        </div>
+                        <ArrowRight
+                          className="h-3.5 w-3.5 shrink-0 text-[#7b7266] group-hover:text-[#2f5d3a]"
+                          strokeWidth={1.5}
+                        />
+                      </button>
+                    );
+                  }),
               )}
             </div>
-            <div className="my-4 flex items-center gap-3 text-[12px] text-[#7b7266]">
+            <div className="my-5 flex items-center gap-3 text-[12px] text-[#7b7266]">
               <div className="h-px flex-1 bg-black/10" />
-              <span>or</span>
+              <span>or sign in with credentials</span>
               <div className="h-px flex-1 bg-black/10" />
             </div>
           </div>
         )}
 
         {!useOtp ? (
-          <form onSubmit={submitEmailLogin} className="mt-4 space-y-3.5">
+          <form onSubmit={submitEmailLogin} className="mt-4 space-y-4">
             <div>
               <label className="block text-[13px] font-medium text-[#1f1b16]">Email</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 h-10 w-full rounded-lg border border-black/12 bg-white px-3 text-[14px]"
-              />
+              <div className="relative mt-1.5">
+                <Mail
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7b7266]"
+                  strokeWidth={1.5}
+                />
+                <input
+                  type="email"
+                  required
+                  placeholder="you@company.in"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-black/12 bg-white pl-9 pr-3 text-[14px] text-[#1f1b16] placeholder:text-[#a3a3a3] focus:border-[#2f5d3a] focus:outline-none"
+                />
+              </div>
             </div>
             <div>
               <div className="flex items-center justify-between">
                 <label className="block text-[13px] font-medium text-[#1f1b16]">Password</label>
                 <Link to="/forgot-password" className="text-[12px] text-[#2f5d3a] hover:underline">
-                  Reset
+                  Forgot password
                 </Link>
               </div>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 h-10 w-full rounded-lg border border-black/12 bg-white px-3 text-[14px]"
-              />
+              <div className="relative mt-1.5">
+                <Lock
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7b7266]"
+                  strokeWidth={1.5}
+                />
+                <input
+                  type="password"
+                  required
+                  placeholder="Enter password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-black/12 bg-white pl-9 pr-3 text-[14px] text-[#1f1b16] placeholder:text-[#a3a3a3] focus:border-[#2f5d3a] focus:outline-none"
+                />
+              </div>
             </div>
             <button
               type="submit"
               disabled={busy}
-              className="h-10 w-full rounded-lg bg-[#2f5d3a] text-[14px] font-medium text-white transition-ui hover:bg-[#254b2e] disabled:opacity-60"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2f5d3a] text-[14px] font-medium text-white transition-ui hover:bg-[#254b2e] disabled:opacity-60"
             >
-              {busy ? 'Signing in...' : 'Sign in'}
+              <span>{busy ? 'Signing in...' : 'Sign in'}</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
             </button>
           </form>
         ) : (
-          <form onSubmit={verifyOtpLogin} className="mt-4 space-y-3.5">
+          <form onSubmit={verifyOtpLogin} className="mt-4 space-y-4">
             <div>
-              <label className="block text-[13px] font-medium text-[#1f1b16]">Phone</label>
-              <div className="mt-1 flex gap-2">
-                <input
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="h-10 flex-1 rounded-lg border border-black/12 bg-white px-3 font-mono-tabular text-[14px]"
-                />
+              <label className="block text-[13px] font-medium text-[#1f1b16]">Phone number</label>
+              <div className="mt-1.5 flex gap-2">
+                <div className="relative flex-1">
+                  <Phone
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7b7266]"
+                    strokeWidth={1.5}
+                  />
+                  <input
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="h-10 w-full rounded-lg border border-black/12 bg-white pl-9 pr-3 font-mono-tabular text-[14px] text-[#1f1b16] focus:border-[#2f5d3a] focus:outline-none"
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={requestOtp}
                   disabled={busy}
-                  className="h-10 rounded-lg border border-black/12 bg-white px-3 text-[13px] font-medium text-[#1f1b16]"
+                  className="h-10 shrink-0 rounded-lg border border-black/12 bg-white px-3.5 text-[13px] font-medium text-[#1f1b16] transition-ui hover:bg-[#f7f4ee]"
                 >
                   Send OTP
                 </button>
@@ -265,51 +343,48 @@ export function LoginPage({ portal }: { portal?: WorkflowPortal }) {
             {otpSent && (
               <>
                 {devCodeHint && (
-                  <div className="rounded-lg border border-[#2f5d3a]/25 bg-[#edf4ef] p-2 font-mono-tabular text-[12px] text-[#1e4027]">
+                  <div className="rounded-lg border border-[#2f5d3a]/25 bg-[#edf4ef] p-2.5 font-mono-tabular text-[12px] text-[#1e4027]">
                     OTP: {devCodeHint}
                   </div>
                 )}
-                <input
-                  required
-                  maxLength={6}
-                  placeholder="6-digit OTP"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-black/12 bg-white px-3 font-mono-tabular text-[14px]"
-                />
+                <div className="relative">
+                  <KeyRound
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7b7266]"
+                    strokeWidth={1.5}
+                  />
+                  <input
+                    required
+                    maxLength={6}
+                    placeholder="Enter 6-digit OTP"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    className="h-10 w-full rounded-lg border border-black/12 bg-white pl-9 pr-3 font-mono-tabular text-[14px] text-[#1f1b16] focus:border-[#2f5d3a] focus:outline-none"
+                  />
+                </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="h-10 w-full rounded-lg bg-[#2f5d3a] text-[14px] font-medium text-white"
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2f5d3a] text-[14px] font-medium text-white transition-ui hover:bg-[#254b2e]"
                 >
-                  Verify &amp; sign in
+                  <span>Verify &amp; sign in</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                 </button>
               </>
             )}
           </form>
         )}
 
-        <div className="mt-4 flex items-center justify-between text-[12px] text-[#5e554a]">
-          {portal !== 'PLATFORM' ? (
-            <button
-              type="button"
-              onClick={() => setUseOtp((v) => !v)}
-              className="hover:text-[#1f1b16]"
-            >
-              {useOtp ? 'Use email & password' : 'Use phone OTP'}
-            </button>
-          ) : (
-            <span />
-          )}
-          {portal !== 'PLATFORM' && (
+        {portal !== 'PLATFORM' && (
+          <div className="mt-5 border-t border-black/[0.08] pt-4 text-center text-[13px] text-[#5e554a]">
+            New to WasteInEnergyOut?{' '}
             <Link
               to={portal === 'PLANT' ? '/register/plant' : '/register'}
               className="font-medium text-[#2f5d3a] hover:underline"
             >
               Create account
             </Link>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </MinimalAuthShell>
   );

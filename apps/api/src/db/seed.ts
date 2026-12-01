@@ -283,11 +283,185 @@ export async function runSeed(): Promise<void> {
       }
     }
 
+    const ensureAdditionalConsumers = async () => {
+      const adminRow = await client.query<{ id: string }>(
+        `SELECT id FROM users WHERE email = 'admin@wasteinenergyout.in' LIMIT 1`,
+      );
+      const verifierId = adminRow.rows[0]?.id;
+      if (!verifierId) return;
+
+      const passwordHash = await bcrypt.hash('WasteInEnergyOut@2026', 10);
+      const extraConsumers = [
+        {
+          fullName: 'Karthik Reddy',
+          email: 'ecity.plant@wasteinenergyout.in',
+          phone: '+919845011003',
+          orgName: 'Kaveri Green Energy Electronic City',
+          city: 'Bangalore',
+          locality: 'Electronic City Phase I',
+          address: 'Plot 12, KIADB Electronic City Phase I, Bengaluru 560100',
+          lat: 12.8452,
+          lng: 77.6602,
+          capacityKg: 14000,
+          radiusKm: 60,
+          plantType: 'CBG',
+          hours: '06:30 - 20:00 IST (Daily)',
+          refCode: 'PLANT-ECITY',
+          reqTitle: 'Kitchen & Food Processing Waste Intake — Electronic City',
+          rateInr: 1.6,
+          categories: [
+            { slug: 'food-waste', minBatch: 100, maxContam: 4, seg: 'Covered bins, zero plastic or metal' },
+            { slug: 'fruit-vegetable-waste', minBatch: 150, maxContam: 5, seg: 'Sorted produce waste without crates' },
+            { slug: 'food-processing-residues', minBatch: 200, maxContam: 3, seg: 'Sealed drums or IBC containers' },
+          ],
+        },
+        {
+          fullName: 'Meera Kulkarni',
+          email: 'whitefield.plant@wasteinenergyout.in',
+          phone: '+919845011004',
+          orgName: 'Vayu Bio-CNG Whitefield',
+          city: 'Bangalore',
+          locality: 'Whitefield Industrial Area',
+          address: 'Survey 84, EPIP Zone, Whitefield, Bengaluru 560066',
+          lat: 12.9791,
+          lng: 77.7176,
+          capacityKg: 16000,
+          radiusKm: 60,
+          plantType: 'BIOGAS',
+          hours: '06:00 - 21:00 IST (Mon-Sat)',
+          refCode: 'PLANT-WFD',
+          reqTitle: 'Commercial Kitchen & Campus Organics — Whitefield',
+          rateInr: 1.75,
+          categories: [
+            { slug: 'food-waste', minBatch: 100, maxContam: 4, seg: 'Segregated wet kitchen waste in covered bins' },
+            { slug: 'fruit-vegetable-waste', minBatch: 150, maxContam: 5, seg: 'Loose or drum-packed organic produce' },
+            { slug: 'garden-landscape-waste', minBatch: 200, maxContam: 4, seg: 'Shredded green trimmings without stones' },
+          ],
+        },
+        {
+          fullName: 'Arjun Deshmukh',
+          email: 'bommasandra.plant@wasteinenergyout.in',
+          phone: '+919845011005',
+          orgName: 'Sahyadri Waste-to-Fuel Bommasandra',
+          city: 'Bangalore',
+          locality: 'Bommasandra Industrial Area',
+          address: 'Plot 104, Bommasandra Industrial Area, Bengaluru 560099',
+          lat: 12.8152,
+          lng: 77.6939,
+          capacityKg: 12000,
+          radiusKm: 60,
+          plantType: 'BIOGAS',
+          hours: '07:00 - 19:30 IST (Daily)',
+          refCode: 'PLANT-BMN',
+          reqTitle: 'Bulk Organic & Agro Waste — Bommasandra',
+          rateInr: 1.5,
+          categories: [
+            { slug: 'food-waste', minBatch: 120, maxContam: 4, seg: 'Covered leak-proof bins, no packaging' },
+            { slug: 'agricultural-feedstock', minBatch: 250, maxContam: 5, seg: 'Chopped crop residue without soil' },
+            { slug: 'animal-related-feedstock', minBatch: 200, maxContam: 5, seg: 'Clean dairy/poultry organic slurry' },
+          ],
+        },
+      ];
+
+      for (const c of extraConsumers) {
+        const exists = await client.query<{ id: string }>(
+          `SELECT id FROM users WHERE email = $1 LIMIT 1`,
+          [c.email],
+        );
+        if (exists.rowCount && exists.rowCount > 0) continue;
+
+        const uRes = await client.query<{ id: string }>(
+          `INSERT INTO users (full_name, email, phone, password_hash, phone_verified, email_verified)
+           VALUES ($1, $2, $3, $4, TRUE, TRUE) RETURNING id`,
+          [c.fullName, c.email, c.phone, passwordHash],
+        );
+        const uId = uRes.rows[0].id;
+
+        const oRes = await client.query<{ id: string }>(
+          `INSERT INTO organizations (name, org_type, city, address_line, verification_status, referral_code, created_by_user_id)
+           VALUES ($1, 'PLANT', $2, $3, 'VERIFIED', $4, $5) RETURNING id`,
+          [c.orgName, c.city, c.address, c.refCode, uId],
+        );
+        const oId = oRes.rows[0].id;
+
+        await client.query(
+          `INSERT INTO organization_members (organization_id, user_id, role_id) VALUES ($1, $2, $3)`,
+          [oId, uId, roleIds.get('PLANT_ADMIN')],
+        );
+
+        for (const badge of ['CONTACT_VERIFIED', 'BUSINESS_VERIFIED', 'LOCATION_VERIFIED', 'DOCUMENTS_REVIEWED']) {
+          await client.query(
+            `INSERT INTO organization_badges (organization_id, badge, explanation, verified_by_user_id)
+             VALUES ($1, $2::badge_type, $3, $4)`,
+            [oId, badge, `${badge.replaceAll('_', ' ').toLowerCase()} confirmed during onboarding`, verifierId],
+          );
+        }
+
+        const pRes = await client.query<{ id: string }>(
+          `INSERT INTO plant_profiles
+            (organization_id, plant_name, plant_type, daily_capacity_kg, service_radius_km, address_line, locality, city, latitude, longitude, operational_hours, weighbridge_available, supported_collection_methods, commercial_models_supported, description)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, TRUE, $12::jsonb, $13::jsonb, $14) RETURNING id`,
+          [
+            oId,
+            c.orgName,
+            c.plantType,
+            c.capacityKg,
+            c.radiusKm,
+            c.address,
+            c.locality,
+            c.city,
+            c.lat,
+            c.lng,
+            c.hours,
+            JSON.stringify(['PLANT_PICKUP', 'SUPPLIER_DELIVERY', 'THIRD_PARTY_LOGISTICS']),
+            JSON.stringify(['PAID_SUPPLY', 'FREE_SUPPLY', 'DISPOSAL_FEE']),
+            `Commercial ${c.plantType} processing facility serving ${c.locality}, ${c.city}.`,
+          ],
+        );
+        const pId = pRes.rows[0].id;
+
+        if (hasPostgis) {
+          await client.query(
+            `UPDATE plant_profiles SET location = ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography WHERE id = $3`,
+            [c.lng, c.lat, pId],
+          );
+        }
+
+        for (const cat of c.categories) {
+          const catId = catIds.get(cat.slug);
+          if (!catId) continue;
+          await client.query(
+            `INSERT INTO plant_feedstock_acceptance (plant_profile_id, category_id, min_batch_kg, max_contamination_pct, segregation_required)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [pId, catId, cat.minBatch, cat.maxContam, cat.seg],
+          );
+        }
+
+        const reqRes = await client.query<{ id: string }>(
+          `INSERT INTO procurement_requirements
+            (plant_profile_id, title, min_quantity_kg, max_quantity_kg, frequency, commercial_model, rate_per_kg_inr, collection_method, valid_from, valid_until, quality_specs, max_contamination_pct)
+           VALUES ($1, $2, 100, 5000, 'DAILY', 'PAID_SUPPLY', $3, 'PLANT_PICKUP', CURRENT_DATE, CURRENT_DATE + INTERVAL '90 days', 'Segregated biodegradable organics, <4% inert plastics, no chemical contamination.', 4)
+           RETURNING id`,
+          [pId, c.reqTitle, c.rateInr],
+        );
+        const reqId = reqRes.rows[0].id;
+        for (const cat of c.categories) {
+          const catId = catIds.get(cat.slug);
+          if (!catId) continue;
+          await client.query(
+            `INSERT INTO procurement_feedstocks (procurement_requirement_id, category_id) VALUES ($1, $2)`,
+            [reqId, catId],
+          );
+        }
+      }
+    };
+
     // Check if pilot seed orgs already exist
     const existingSeed = await client.query(
       `SELECT id FROM users WHERE email = 'admin@wasteinenergyout.in'`,
     );
     if (existingSeed.rowCount && existingSeed.rowCount > 0) {
+      await ensureAdditionalConsumers();
       return;
     }
 
@@ -746,6 +920,8 @@ export async function runSeed(): Promise<void> {
        VALUES ($1, $2, 'SEED_COMPLETED', 'SYSTEM', '{"region":"Bangalore"}'::jsonb)`,
       [adminUserId, platformOrgId],
     );
+
+    await ensureAdditionalConsumers();
   });
 }
 

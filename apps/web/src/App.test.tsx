@@ -14,7 +14,11 @@ import {
   SupplierOverviewPage,
   SupplierTransactionsPage,
 } from './pages/supplier/SupplierPages';
-import { PlantDeliveriesInspectionPage } from './pages/plant/PlantPages';
+import {
+  PlantDeliveriesInspectionPage,
+  PlantDiscoverSuppliersPage,
+  PlantProfilePage,
+} from './pages/plant/PlantPages';
 import { PhotoUploadControl } from './components/PhotoUploadControl';
 import {
   PlantEnergyInfographic,
@@ -288,13 +292,13 @@ describe('WasteInEnergyOut Frontend Craft & Components', () => {
     expect(screen.queryByText(/Match score/i)).not.toBeInTheDocument();
 
     const links = screen.getAllByRole('link').map((el) => el.textContent);
-    const matchIdx = links.indexOf('Find Biogas Consumers');
+    const matchIdx = links.indexOf('Find Consumers');
     const colIdx = links.indexOf('Collections');
     expect(matchIdx).toBeGreaterThan(-1);
     expect(colIdx).toBeGreaterThan(matchIdx);
   });
 
-  it('streamlines Deals, Collections, Payments without breadcrumb clutter or Consumer duplicates', () => {
+  it('streamlines Deals, Collections, Payments without breadcrumb clutter or Consumer duplicates', async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
     const dealsRender = render(
@@ -311,7 +315,8 @@ describe('WasteInEnergyOut Frontend Craft & Components', () => {
     expect(dealsRender.container.textContent?.toLowerCase()).not.toContain('weighbridge');
     expect(screen.queryByText('How requests become confirmed deals')).not.toBeInTheDocument();
     expect(screen.getByText(/Open requests/)).toBeInTheDocument();
-    expect(screen.getByText(/Confirmed deals/)).toBeInTheDocument();
+    expect(screen.getByText(/Active supply orders/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Supply Orders' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /1\.\s*Post waste/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Offers' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Agreements' })).not.toBeInTheDocument();
@@ -366,8 +371,160 @@ describe('WasteInEnergyOut Frontend Craft & Components', () => {
 
     expect(plantColRender.container.textContent).not.toContain('!');
     expect(screen.getByRole('link', { name: 'Plant Profile' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Supply Orders' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Incoming & Weight Check' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Awaiting arrival & weight check/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Checked & accepted loads/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Procurement Reqs' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Quality Inspection' })).not.toBeInTheDocument();
+
+    cleanup();
+
+    render(
+      <QueryClientProvider client={qc}>
+        <AuthProvider>
+          <MemoryRouter initialEntries={['/plant/profile']}>
+            <PlantProfilePage />
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByText(/Update radius/i)).not.toBeInTheDocument();
+    const addCategoryBtn = screen.getByRole('button', { name: /Add category/i });
+    expect(addCategoryBtn).toBeInTheDocument();
+    fireEvent.click(addCategoryBtn);
+    expect(screen.getByText('Add accepted waste category')).toBeInTheDocument();
+    expect(screen.getByText('Waste category')).toBeInTheDocument();
+    expect(screen.getByText('Minimum batch')).toBeInTheDocument();
+    expect(screen.getByText('Max contamination')).toBeInTheDocument();
+    expect(screen.getByText('Segregation rule')).toBeInTheDocument();
+
+    cleanup();
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/plants/me/profile')) {
+        return new Response(JSON.stringify({ profile: { id: 'plant-1' } }), { status: 200 });
+      }
+      if (url.includes('/discover/suppliers')) {
+        return new Response(
+          JSON.stringify([
+            {
+              listingId: 's-1',
+              title: 'Doddaballapur Agro Organics',
+              categoryName: 'Agro Waste',
+              quantityKg: 500,
+              locality: 'Doddaballapur',
+              city: 'Bangalore',
+              supplierName: 'Kaveri Farms',
+              verificationStatus: 'VERIFIED',
+              distanceKm: 28.4,
+              commercialPreference: 'OPEN_TO_NEGOTIATION',
+            },
+            {
+              listingId: 's-2',
+              title: 'Indiranagar Hotel Kitchen Scraps',
+              categoryName: 'Food Waste',
+              quantityKg: 350,
+              locality: 'Indiranagar',
+              city: 'Bangalore',
+              supplierName: 'Green Spoon Kitchen',
+              verificationStatus: 'VERIFIED',
+              distanceKm: 14.2,
+              commercialPreference: 'OPEN_TO_NEGOTIATION',
+            },
+          ]),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    });
+
+    render(
+      <QueryClientProvider client={qc}>
+        <AuthProvider>
+          <MemoryRouter initialEntries={['/plant/suppliers']}>
+            <PlantDiscoverSuppliersPage />
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('Service localities')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /All localities/i })).toBeInTheDocument();
+    expect(await screen.findByText('Doddaballapur Agro Organics')).toBeInTheDocument();
+    expect(screen.queryByText('Indiranagar Hotel Kitchen Scraps')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Add locality\.\.\./i }));
+    fireEvent.click(screen.getByRole('option', { name: 'Indiranagar' }));
+    expect(screen.getByText('Indiranagar Hotel Kitchen Scraps')).toBeInTheDocument();
+    expect(screen.getByText('2 providers shown')).toBeInTheDocument();
+
+    const offerButtons = screen.getAllByRole('button', { name: /Send pickup offer/i });
+    fireEvent.click(offerButtons[0]);
+    expect(screen.getByText('Custom price (₹/kg)')).toBeInTheDocument();
+    expect(screen.getByText(/Estimated batch value/i)).toBeInTheDocument();
+    fetchSpy.mockRestore();
+  });
+
+  it('shows Edit and Delete actions on Waste Provider listings', async () => {
+    window.localStorage.setItem('weo_waste_prep_guide_seen', '1');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/feedstock-categories')) {
+        return new Response(JSON.stringify([{ id: 'cat-1', name: 'Food Waste' }]), { status: 200 });
+      }
+      if (url.includes('/supplier/listings')) {
+        return new Response(
+          JSON.stringify([
+            {
+              id: 'lst-1',
+              title: 'Kitchen Scraps Batch',
+              categoryId: 'cat-1',
+              categoryName: 'Food Waste',
+              quantityKg: 300,
+              frequency: 'DAILY',
+              availableFrom: '2026-12-01',
+              availableUntil: '2026-12-31',
+              commercialPreference: 'OPEN_TO_NEGOTIATION',
+              expectedPricePerKgInr: null,
+              collectionPreference: 'PLANT_PICKUP',
+              locality: 'Indiranagar',
+              status: 'ACTIVE',
+              images: [],
+            },
+          ]),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AuthProvider>
+          <MemoryRouter initialEntries={['/supplier/listings']}>
+            <SupplierListingsPage />
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText('Kitchen Scraps Batch')).toBeInTheDocument();
+    const editBtn = screen.getByRole('button', { name: /^Edit$/i });
+    const deleteBtn = screen.getByRole('button', { name: /^Delete$/i });
+    expect(editBtn).toBeInTheDocument();
+    expect(deleteBtn).toBeInTheDocument();
+
+    fireEvent.click(editBtn);
+    expect(screen.getByText('Edit waste listing')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Save changes/i })).toBeInTheDocument();
+
+    fireEvent.click(deleteBtn);
+    expect(screen.getByRole('button', { name: /Confirm delete/i })).toBeInTheDocument();
+
+    fetchSpy.mockRestore();
   });
 });

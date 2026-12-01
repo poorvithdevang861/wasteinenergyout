@@ -160,7 +160,7 @@ export function OfferThreadCard({
                   onClick={() => action.mutate('accept')}
                   className="h-8 rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white"
                 >
-                  Confirm deal
+                  Confirm order
                 </button>
                 <button
                   type="button"

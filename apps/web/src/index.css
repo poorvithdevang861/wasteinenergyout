@@ -40,11 +40,16 @@
   --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+html {
+  scrollbar-gutter: stable;
+  overflow-x: clip;
+}
+
 html,
 body {
   font-family: var(--font-sans);
-  background-color: var(--bg-warm);
-  color: var(--ink-warm);
+  background-color: var(--bg-app);
+  color: var(--ink-app);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -63,13 +68,9 @@ body {
 }
 
 .transition-ui {
-  transition-property: color, background-color, border-color, opacity, transform;
+  transition-property: color, background-color, border-color, opacity;
   transition-duration: 150ms;
   transition-timing-function: var(--ease-ui);
-}
-
-.transition-ui:active {
-  transform: scale(0.985);
 }
 
 @keyframes subtleRise {
