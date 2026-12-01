@@ -14,7 +14,6 @@ import {
 } from './pages/public/EducationPages';
 import { ForgotPasswordPage, LoginPage, RegisterPage } from './pages/public/AuthPages';
 import {
-  SupplierAgreementsPage,
   SupplierCollectionsPage,
   SupplierDiscoverPlantsPage,
   SupplierListingsPage,
@@ -24,7 +23,6 @@ import {
   SupplierSupportSettingsPage,
   SupplierTransactionsPage,
   SupplierVerificationPage,
-  SupplierWasteProfilePage,
 } from './pages/supplier/SupplierPages';
 import {
   PlantDeliveriesInspectionPage,
@@ -33,7 +31,6 @@ import {
   PlantOffersAgreementsPage,
   PlantOverviewPage,
   PlantProfilePage,
-  PlantRequirementsPage,
 } from './pages/plant/PlantPages';
 import {
   AdminAssistedOnboardingPage,
@@ -110,11 +107,7 @@ export function AppRoutes() {
       />
       <Route
         path="/supplier/waste-profile"
-        element={
-          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
-            <SupplierWasteProfilePage />
-          </RequireRole>
-        }
+        element={<Navigate to="/supplier/listings" replace />}
       />
       <Route
         path="/supplier/listings"
@@ -142,11 +135,7 @@ export function AppRoutes() {
       />
       <Route
         path="/supplier/agreements"
-        element={
-          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
-            <SupplierAgreementsPage />
-          </RequireRole>
-        }
+        element={<Navigate to="/supplier/offers" replace />}
       />
       <Route
         path="/supplier/collections"
@@ -216,11 +205,7 @@ export function AppRoutes() {
       />
       <Route
         path="/plant/requirements"
-        element={
-          <RequireRole allowed={['PLANT']} loginPath="/plant/login">
-            <PlantRequirementsPage />
-          </RequireRole>
-        }
+        element={<Navigate to="/plant/profile" replace />}
       />
       <Route
         path="/plant/suppliers"
@@ -234,17 +219,13 @@ export function AppRoutes() {
         path="/plant/offers"
         element={
           <RequireRole allowed={['PLANT']} loginPath="/plant/login">
-            <PlantOffersAgreementsPage tab="offers" />
+            <PlantOffersAgreementsPage />
           </RequireRole>
         }
       />
       <Route
         path="/plant/agreements"
-        element={
-          <RequireRole allowed={['PLANT']} loginPath="/plant/login">
-            <PlantOffersAgreementsPage tab="agreements" />
-          </RequireRole>
-        }
+        element={<Navigate to="/plant/offers" replace />}
       />
       <Route
         path="/plant/collections"
@@ -256,11 +237,7 @@ export function AppRoutes() {
       />
       <Route
         path="/plant/deliveries"
-        element={
-          <RequireRole allowed={['PLANT']} loginPath="/plant/login">
-            <PlantDeliveriesInspectionPage />
-          </RequireRole>
-        }
+        element={<Navigate to="/plant/collections" replace />}
       />
       <Route
         path="/plant/inventory"

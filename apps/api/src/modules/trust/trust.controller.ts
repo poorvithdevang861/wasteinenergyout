@@ -253,9 +253,9 @@ export class TrustController {
     const resolvedAt = ['RESOLVED', 'CLOSED'].includes(body.status) ? 'NOW()' : 'NULL';
     const updated = await queryOne(
       `UPDATE disputes
-       SET status = $2,
+       SET status = $2::dispute_status,
            resolution_notes = COALESCE($3, resolution_notes),
-           resolved_by_user_id = CASE WHEN $2 IN ('RESOLVED', 'CLOSED') THEN $4::uuid ELSE resolved_by_user_id END,
+           resolved_by_user_id = CASE WHEN $2::text IN ('RESOLVED', 'CLOSED') THEN $4::uuid ELSE resolved_by_user_id END,
            resolved_at = ${resolvedAt},
            updated_at = NOW()
        WHERE id = $1

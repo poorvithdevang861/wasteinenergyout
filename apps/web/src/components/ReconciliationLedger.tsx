@@ -23,19 +23,19 @@ export function ReconciliationLedger({
     <div className="rounded-lg border border-black/[0.09] bg-[#fafafa] p-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
         <div>
-          <div className="text-[12px] text-[#737373]">Declared</div>
+          <div className="text-[12px] text-[#737373]">Estimated</div>
           <div className="mt-0.5 font-mono-tabular text-[15px] font-medium text-[#171717]">
             {declaredKg.toLocaleString('en-IN')} kg
           </div>
         </div>
         <div>
-          <div className="text-[12px] text-[#737373]">Pickup weight</div>
+          <div className="text-[12px] text-[#737373]">Picked up</div>
           <div className="mt-0.5 font-mono-tabular text-[15px] font-medium text-[#171717]">
             {pickupKg !== null ? `${pickupKg.toLocaleString('en-IN')} kg` : '—'}
           </div>
         </div>
         <div>
-          <div className="text-[12px] text-[#737373]">Receiving</div>
+          <div className="text-[12px] text-[#737373]">Arrived weight</div>
           <div className="mt-0.5 font-mono-tabular text-[15px] font-medium text-[#171717]">
             {receivingKg.toLocaleString('en-IN')} kg
           </div>
@@ -47,13 +47,13 @@ export function ReconciliationLedger({
           </div>
         </div>
         <div>
-          <div className="text-[12px] text-[#dc2626]">Quality rejected</div>
+          <div className="text-[12px] text-[#dc2626]">Rejected</div>
           <div className="mt-0.5 font-mono-tabular text-[15px] font-medium text-[#dc2626]">
             {rejectedKg.toLocaleString('en-IN')} kg
           </div>
         </div>
         <div>
-          <div className="text-[12px] text-[#b45309]">Physical discrepancy</div>
+          <div className="text-[12px] text-[#b45309]">Transit diff</div>
           <div className="mt-0.5 font-mono-tabular text-[15px] font-medium text-[#b45309]">
             {physicalDiscrepancyKg.toLocaleString('en-IN')} kg
           </div>

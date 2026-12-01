@@ -107,6 +107,16 @@ describe('BioSetu API End-to-End Integration', () => {
     expect(discover.body.matches.length).toBeGreaterThanOrEqual(1);
     expect(discover.body.matches[0].reasons.length).toBeGreaterThanOrEqual(3);
     plantProfileId = discover.body.matches[0].plantProfileId;
+
+    const discoverLocal = await request(app.getHttpServer())
+      .get(
+        `/api/v1/discover/plants/${listingId}?locality=Peenya%20Industrial%20Area&lat=13.0285&lng=77.5197`,
+      )
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(200);
+    expect(discoverLocal.body.matches.length).toBeGreaterThanOrEqual(1);
+    expect(discoverLocal.body.matches[0].locality).toContain('Peenya');
+    expect(discoverLocal.body.matches[0].distanceKm).toBe(0);
   });
 
   it('runs offer -> counteroffer -> idempotent accept -> collection -> inspection reconciliation', async () => {
@@ -280,5 +290,349 @@ describe('BioSetu API End-to-End Integration', () => {
       .post('/api/v1/auth/demo-login')
       .send({ userId: demoSup.body[0].userId, portal: 'PLANT' })
       .expect(403);
+  });
+
+  it('exercises all remaining supplier, plant, marketplace, finance, trust, and admin endpoints cleanly', async () => {
+    await request(app.getHttpServer()).get('/api/v1/public/pilot-summary').expect(200);
+    const pubPlants = await request(app.getHttpServer()).get('/api/v1/plants/public').expect(200);
+    expect(Array.isArray(pubPlants.body)).toBe(true);
+
+    // Supplier endpoints & supply infographics
+    const supOverview = await request(app.getHttpServer())
+      .get('/api/v1/supplier/overview')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(200);
+    expect(supOverview.body.supplyPipeline).toBeDefined();
+    expect(Array.isArray(supOverview.body.suppliedByCategory)).toBe(true);
+    expect(Array.isArray(supOverview.body.supplySeries)).toBe(true);
+
+    const supProfile = await request(app.getHttpServer())
+      .get('/api/v1/supplier/profile')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(200);
+    expect(supProfile.body).toBeDefined();
+
+    await request(app.getHttpServer())
+      .put('/api/v1/supplier/profile')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .send({
+        businessType: 'RESTAURANT',
+        primaryMotivation: 'SELL_WASTE',
+        locality: 'Indiranagar',
+        city: 'Bangalore',
+        latitude: 12.9716,
+        longitude: 77.6412,
+        contactPerson: 'Rohan Rao',
+      })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/supplier/waste-profiles')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/supplier/waste-profiles')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .send({
+        categoryId,
+        typicalQuantityKg: 350,
+        frequency: 'DAILY',
+        city: 'Bangalore',
+        locality: 'Indiranagar',
+        latitude: 12.9716,
+        longitude: 77.6412,
+        storageConditions: 'Covered SS bins',
+        segregationPractices: 'Source segregated',
+        knownContamination: 'None declared',
+        collectionAvailability: '08:00-11:00',
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/supplier/listings/${listingId}`)
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .send({ status: 'ACTIVE', quantityKg: 1100 })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/supplier/referrals')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(200);
+
+    // Plant endpoints & energy yield infographics
+    const plantOverview = await request(app.getHttpServer())
+      .get('/api/v1/plants/me/overview')
+      .set('Authorization', `Bearer ${plantToken}`)
+      .expect(200);
+    expect(plantOverview.body.energySummary).toBeDefined();
+    expect(plantOverview.body.energySummary.estimatedEnergyKwh).toBeGreaterThan(0);
+    expect(Array.isArray(plantOverview.body.intakeByCategory)).toBe(true);
+    expect(Array.isArray(plantOverview.body.intakeSeries)).toBe(true);
+
+    const plantProfile = await request(app.getHttpServer())
+      .get('/api/v1/plants/me/profile')
+      .set('Authorization', `Bearer ${plantToken}`)
+      .expect(200);
+    expect(plantProfile.body.profile.id).toBe(plantProfileId);
+
+    await request(app.getHttpServer())
+      .put('/api/v1/plants/me/profile')
+      .set('Authorization', `Bearer ${plantToken}`)
+      .send({
+        plantName: plantProfile.body.profile.plantName,
+        plantType: 'CBG',
+        dailyCapacityKg: 25000,
+        serviceRadiusKm: 45,
+        addressLine: 'Plot 44, Peenya Industrial Area',
+        locality: 'Peenya',
+        city: 'Bangalore',
+        latitude: 13.0285,
+        longitude: 77.5197,
+        operationalHours: '06:00-22:00',
+        weighbridgeAvailable: true,
+        supportedCollectionMethods: ['PLANT_PICKUP', 'SUPPLIER_DELIVERY'],
+        commercialModelsSupported: ['PAID_SUPPLY', 'FREE_SUPPLY'],
+        description: 'Peenya CSTR CBG digester',
+      })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .put('/api/v1/plants/me/acceptance')
+      .set('Authorization', `Bearer ${plantToken}`)
+      .send({
+        rules: [
+          {
+            categoryId,
+            minBatchKg: 100,
+            maxContaminationPct: 5,
+            segregationRequired: 'Plastic-free kitchen organics',
+            notes: 'Primary digester feed',
+          },
+        ],
+      })
+      .expect(200);
+
+    const reqCreate = await request(app.getHttpServer())
+      .post('/api/v1/plants/me/requirements')
+      .set('Authorization', `Bearer ${plantToken}`)
+      .send({
+        title: 'Bangalore Kitchen Scrap Procurement',
+        categoryIds: [categoryId],
+        minQuantityKg: 200,
+        maxQuantityKg: 3000,
+        frequency: 'DAILY',
+        commercialModel: 'PAID_SUPPLY',
+        ratePerKgInr: 4.5,
+        collectionMethod: 'PLANT_PICKUP',
+        validFrom: '2026-12-01',
+        validUntil: '2027-03-01',
+        qualitySpecs: 'Max 5% moisture inert contamination',
+        maxContaminationPct: 5,
+      })
+      .expect(201);
+    const reqId = reqCreate.body.id;
+
+    await request(app.getHttpServer())
+      .get('/api/v1/plants/me/requirements')
+      .set('Authorization', `Bearer ${plantToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/plants/me/requirements/${reqId}`)
+      .set('Authorization', `Bearer ${plantToken}`)
+      .send({ isActive: true })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/plants/me/inventory')
+      .set('Authorization', `Bearer ${plantToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/discover/suppliers')
+      .set('Authorization', `Bearer ${plantToken}`)
+      .expect(200);
+
+    // Offers, repeat contracts, collections & transactions
+    const offersList = await request(app.getHttpServer())
+      .get('/api/v1/offers')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(200);
+    expect(Array.isArray(offersList.body)).toBe(true);
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/offers/${offerId}/history`)
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(200);
+
+    const repeatOffer = await request(app.getHttpServer())
+      .post(`/api/v1/contracts/${contractId}/repeat`)
+      .set('Authorization', `Bearer ${plantToken}`)
+      .expect(201);
+    const repeatedOfferId = repeatOffer.body.id;
+
+    await request(app.getHttpServer())
+      .post(`/api/v1/offers/${repeatedOfferId}/withdraw`)
+      .set('Authorization', `Bearer ${plantToken}`)
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/contracts')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/collections')
+      .set('Authorization', `Bearer ${plantToken}`)
+      .expect(200);
+
+    const txList = await request(app.getHttpServer())
+      .get('/api/v1/transactions')
+      .set('Authorization', `Bearer ${plantToken}`)
+      .expect(200);
+    expect(Array.isArray(txList.body)).toBe(true);
+    if (txList.body.length > 0) {
+      await request(app.getHttpServer())
+        .post(`/api/v1/transactions/${txList.body[0].id}/payments`)
+        .set('Authorization', `Bearer ${plantToken}`)
+        .send({
+          paidAmountInr: 1000,
+          paymentReference: 'UTR-BLR-9012',
+          paymentMethod: 'BANK_TRANSFER',
+        })
+        .expect(201);
+
+      const supTxns = await request(app.getHttpServer())
+        .get('/api/v1/transactions')
+        .set('Authorization', `Bearer ${supplierToken}`)
+        .expect(200);
+      const updatedTxn = supTxns.body.find((t: { id: string }) => t.id === txList.body[0].id);
+      expect(updatedTxn.paidTotalInr).toBeGreaterThanOrEqual(1000);
+      expect(Array.isArray(updatedTxn.paymentRecords)).toBe(true);
+      expect(updatedTxn.paymentRecords[0].paymentReference).toBe('UTR-BLR-9012');
+    }
+
+    // Trust, disputes, reviews, reports, organization updates
+    const myVerif = await request(app.getHttpServer())
+      .get('/api/v1/verifications/me')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(200);
+    expect(myVerif.body).toBeDefined();
+
+    const disputeRes = await request(app.getHttpServer())
+      .post('/api/v1/disputes')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .send({
+        collectionOrderId: collectionId,
+        category: 'QUANTITY_DISCREPANCY',
+        description: 'Weighbridge docket differed by 30 kg at gate',
+      })
+      .expect(201);
+    const disputeId = disputeRes.body.id;
+
+    await request(app.getHttpServer())
+      .get('/api/v1/disputes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/disputes/${disputeId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        status: 'RESOLVED',
+        resolutionNotes: 'Verified dual weighbridge tickets and closed',
+      })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/reviews')
+      .set('Authorization', `Bearer ${plantToken}`)
+      .send({
+        contractId,
+        communicationScore: 5,
+        reliabilityScore: 5,
+        timelinessScore: 4,
+        collectionScore: 5,
+        qualityScore: 5,
+        comment: 'Consistent source separation from Koramangala kitchen',
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/reports')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .send({
+        reportedOrgId: plantProfile.body.profile.organizationId,
+        reason: 'Requested faster gate weighbridge confirmation turnaround',
+      })
+      .expect(201);
+
+    const orgId = supProfile.body.organizationId;
+    if (orgId) {
+      await request(app.getHttpServer())
+        .get(`/api/v1/organizations/${orgId}`)
+        .set('Authorization', `Bearer ${supplierToken}`)
+        .expect(200);
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/organizations/${orgId}`)
+        .set('Authorization', `Bearer ${supplierToken}`)
+        .send({ city: 'Bangalore', addressLine: '100 Feet Road, Indiranagar' })
+        .expect(200);
+    }
+
+    // Admin endpoints
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/organizations')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    const leadsRes = await request(app.getHttpServer())
+      .get('/api/v1/admin/leads')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    if (Array.isArray(leadsRes.body) && leadsRes.body.length > 0) {
+      await request(app.getHttpServer())
+        .patch(`/api/v1/admin/leads/${leadsRes.body[0].id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'CONTACTED' })
+        .expect(200);
+    }
+
+    await request(app.getHttpServer())
+      .post('/api/v1/admin/assisted-onboarding')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        businessName: 'Ulsoor Market Vendors',
+        contactPerson: 'Deepak Nair',
+        phone: '+919845099887',
+        businessType: 'FRUIT_VEG_MARKET',
+        city: 'Bangalore',
+        locality: 'Ulsoor',
+        latitude: 12.9817,
+        longitude: 77.6286,
+        consentRecorded: true,
+        categoryId,
+        typicalQuantityKg: 420,
+        frequency: 'DAILY',
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/listings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/admin/listings/${listingId}/moderate`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'ACTIVE', moderationNotes: 'Verified segregation notes' })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/audit-logs')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
   });
 });

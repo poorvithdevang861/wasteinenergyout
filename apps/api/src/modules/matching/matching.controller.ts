@@ -21,10 +21,16 @@ export class MatchingController {
     @Param('listingId') listingId: string,
     @Query('maxDistanceKm') maxDistanceKm?: string,
     @Query('commercialModel') commercialModel?: string,
+    @Query('locality') locality?: string,
+    @Query('lat') lat?: string,
+    @Query('lng') lng?: string,
   ) {
     return this.matching.discoverPlantsForListing(listingId, {
       maxDistanceKm: maxDistanceKm ? Number(maxDistanceKm) : undefined,
       commercialModel: commercialModel || undefined,
+      locality: locality || undefined,
+      lat: lat ? Number(lat) : undefined,
+      lng: lng ? Number(lng) : undefined,
     });
   }
 

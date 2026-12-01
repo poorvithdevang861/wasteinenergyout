@@ -14,6 +14,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Link, useParams } from 'react-router-dom';
 import { PublicLayout } from '../../components/PublicLayout';
 import { ReconciliationLedger } from '../../components/ReconciliationLedger';
+import { SelectField } from '../../components/SelectField';
 import { VerificationStrip } from '../../components/VerificationStrip';
 import { apiFetch } from '../../lib/api';
 
@@ -52,10 +53,10 @@ export function HowItWorksPage() {
     ['3. Registration', 'Create an account with Phone OTP or Email & Password in under two minutes.'],
     ['4. Business verification', 'Submit business details and documents so plants see verified identity checks.'],
     ['5. Waste generation profile', 'Record your typical daily or weekly output separately from immediate stock.'],
-    ['6. Publish a waste listing', 'Advertise currently available feedstock quantity, dates, storage, and preferences.'],
+    ['6. Publish a waste listing', 'Advertise currently available organic waste quantity, dates, storage, and preferences.'],
     ['7. Discover biogas plants', 'Filter verified plants by distance, accepted categories, and commercial model.'],
     ['8. Offers and negotiation', 'Send or receive structured offers, counteroffer terms, and view full history.'],
-    ['9. Confirm supply agreement', 'Lock feedstock category, rate or disposal fee, tolerance, and cancellation rules.'],
+    ['9. Confirm supply agreement', 'Lock waste category, rate or disposal fee, tolerance, and cancellation rules.'],
     ['10. Collection scheduling', 'Coordinate plant pickup, supplier delivery, or third-party transport.'],
     ['11. Delivery & inspection', 'Track declared, pickup, receiving, accepted, and rejected weights separately.'],
     ['12. Settlement ledger', 'Review itemized material, disposal, and transport charges with payment status.'],
@@ -115,7 +116,7 @@ export function WhatHappensPage() {
         <div className="mt-10 grid gap-4 md:grid-cols-4">
           {[
             ['1. Source segregation', 'Organic waste is kept free of plastics, glass, metal, and chemical wash at your kitchen or market yard.'],
-            ['2. Suitable feedstock', 'Material is weighed at pickup and checked for moisture, particle size, and contamination tolerance.'],
+            ['2. Suitable organic waste', 'Material is weighed at pickup and checked for moisture, particle size, and contamination tolerance.'],
             ['3. Anaerobic digester', 'Inside sealed oxygen-free tanks at the verified plant, microbes break down organics over 20–40 days.'],
             ['4. Biogas & CBG output', 'Raw gas is scrubbed into Compressed Biogas (CBG) or thermal/electric energy depending on the facility.'],
           ].map(([head, body]) => (
@@ -128,7 +129,7 @@ export function WhatHappensPage() {
         </div>
 
         <div className="mt-8 rounded-xl border border-[#b45309]/25 bg-[#fef6e7] p-5 text-[14px] leading-6 text-[#5e554a]">
-          <strong className="font-medium text-[#1f1b16]">Why plant acceptance varies:</strong> Digesters are biological systems. Not every plant can accept woody agricultural stalks, high-oil grease, or mixed dairy slurry. Always review a plant&apos;s published feedstock acceptance rules before dispatching material.
+          <strong className="font-medium text-[#1f1b16]">Why plant acceptance varies:</strong> Digesters are biological systems. Not every plant can accept woody agricultural stalks, high-oil grease, or mixed dairy slurry. Always review a plant&apos;s published waste acceptance rules before dispatching material.
         </div>
       </div>
     </PublicLayout>
@@ -150,11 +151,11 @@ export function SuitableWastePage() {
           What organic waste can you supply
         </h1>
         <p className="mt-3 max-w-2xl text-[16px] leading-7 text-[#5e554a]">
-          Review each feedstock category, common examples, source segregation expectations, and contamination risks before publishing a listing.
+          Review each waste category, common examples, source segregation expectations, and contamination risks before publishing a listing.
         </p>
 
         {isLoading ? (
-          <div className="mt-8 text-[14px] text-[#7b7266]">Loading feedstock taxonomy...</div>
+          <div className="mt-8 text-[14px] text-[#7b7266]">Loading organic waste categories...</div>
         ) : (
           <div className="mt-8 space-y-4">
             {topCategories.map((cat) => (
@@ -207,7 +208,7 @@ const SEGMENTS: Record<
     title: 'Food processing units',
     typicalWaste: '500–10,000 kg/day of fruit pomace, dairy whey, potato peel slurry, or spent grain.',
     challenge: 'High COD disposal costs and strict compliance reporting requirements.',
-    workflow: 'Publish consistent industrial byproduct profiles with IBC tote or tanker loading specs and negotiate long-term supply agreements with weighbridge proof.',
+    workflow: 'Publish industrial waste batches with drum or tanker details and confirm ongoing pickups with scale weight slips.',
   },
   agricultural: {
     title: 'Agricultural & dairy businesses',
@@ -235,7 +236,7 @@ export function ForBusinessesPage() {
           Built for commercial organic waste generators
         </h1>
         <p className="mt-3 max-w-2xl text-[16px] leading-7 text-[#5e554a]">
-          Select your business category to review typical feedstock volumes, segregation setup, and collection workflows in Bangalore.
+          Select your business category to review typical waste volumes, segregation setup, and collection workflows in Bangalore.
         </p>
 
         <div className="mt-8 flex flex-wrap gap-2">
@@ -352,14 +353,14 @@ export function TrustPage() {
 }
 
 const FAQS = [
-  ['Will I get paid for my waste?', 'Some feedstocks (such as clean, high-energy segregated food or food-processing residues) may qualify for per-kg payment when nearby plants have active paid demand. Others are supplied free or require an acceptance fee.'],
+  ['Will I get paid for my waste?', 'Some waste types (such as clean, high-energy segregated food or food-processing residues) may qualify for per-kg payment when nearby plants have active paid demand. Others are supplied free or require an acceptance fee.'],
   ['Can I supply it for free?', 'Yes. Many commercial kitchens and mandis supply segregated organics at zero material cost (FREE_SUPPLY) to secure dependable daily clearance.'],
   ['Do I have to pay a disposal fee?', 'Certain high-moisture or lower-yield waste streams carry an agreed per-kg disposal/processing fee (DISPOSAL_FEE), negotiated transparently before pickup.'],
   ['Which waste types are accepted?', 'Food waste, fruit & vegetable waste, agricultural residues, animal-related substrates, food processing residues, and other suitable biodegradable organics—subject to each plant’s published acceptance rules.'],
   ['Who collects the waste?', 'Collections can be handled by the receiving plant’s fleet, delivered by your own vehicle, or assigned to a third-party logistics partner as agreed in the supply contract.'],
   ['How far away can a plant be?', 'Each plant sets its operational service radius (typically 25–50 km around Bangalore). Matching ranks nearby plants first to keep transport viable.'],
   ['What happens if a plant rejects the waste?', 'The receiving plant records the receiving weight, accepted quantity, rejected quantity, and explicit rejection reason with supporting evidence. You can raise a formal dispute if you disagree.'],
-  ['How is the quantity measured?', 'Every stage records declared weight, pickup weight, and plant receiving/weighbridge weight separately so physical transit loss and quality rejection never blur together.'],
+  ['How is the quantity measured?', 'Every stage records estimated weight, pickup weight, and plant arrival weight separately so transit loss and rejected waste stay separate.'],
   ['Can I supply waste every day?', 'Yes. Agreements support one-time, daily, twice-weekly, weekly, and monthly schedules, and completed agreements can be repeated with one action.'],
   ['How do I know the receiving plant is verified?', 'Each plant profile displays individual verification checks (Contact, Business, Location, Documents, Regulatory) and recent transaction history where available.'],
 ];
@@ -399,7 +400,7 @@ export function PublicPlantsPage() {
               Verified biogas &amp; CBG plants
             </h1>
             <p className="mt-2 max-w-2xl text-[15px] leading-6 text-[#5e554a]">
-              Verified facilities currently onboarding and accepting organic feedstock across the Bangalore industrial corridor.
+              Verified facilities currently onboarding and accepting organic waste across the Bangalore industrial corridor.
             </p>
           </div>
           <Link
@@ -440,15 +441,15 @@ export function PublicPlantsPage() {
                     </div>
                   </div>
                   <div>
-                    <div className="text-[#7b7266]">Weighbridge</div>
+                    <div className="text-[#7b7266]">Plant scale</div>
                     <div className="font-medium text-[#1f1b16]">
-                      {p.weighbridgeAvailable ? 'On-site certified scale' : 'Platform scale'}
+                      {p.weighbridgeAvailable ? 'On-site scale' : 'Shared scale'}
                     </div>
                   </div>
                 </div>
 
                 <div className="mt-4">
-                  <div className="text-[12px] text-[#7b7266]">Accepted feedstock categories</div>
+                  <div className="text-[12px] text-[#7b7266]">Accepted waste categories</div>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {p.acceptedCategories.map((c) => (
                       <span
@@ -563,21 +564,19 @@ export function ContactPage() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="block text-[13px] font-medium text-[#1f1b16]">Waste category</label>
-                  <select
-                    value={form.wasteCategorySlug}
-                    onChange={(e) => setForm({ ...form, wasteCategorySlug: e.target.value })}
-                    className="mt-1.5 h-10 w-full rounded-lg border border-black/12 bg-white px-3 text-[14px]"
-                  >
-                    <option value="food-waste">Food waste</option>
-                    <option value="fruit-vegetable-waste">Fruit and vegetable waste</option>
-                    <option value="food-processing-residues">Food processing residues</option>
-                    <option value="agricultural-feedstock">Agricultural feedstock</option>
-                    <option value="animal-related-feedstock">Animal-related feedstock</option>
-                    <option value="other-organic-feedstock">Other suitable organic feedstock</option>
-                  </select>
-                </div>
+                <SelectField
+                  label="Waste category"
+                  value={form.wasteCategorySlug}
+                  onChange={(val) => setForm({ ...form, wasteCategorySlug: val })}
+                  options={[
+                    { value: 'food-waste', label: 'Food waste' },
+                    { value: 'fruit-vegetable-waste', label: 'Fruit and vegetable waste' },
+                    { value: 'food-processing-residues', label: 'Food processing residues' },
+                    { value: 'agricultural-feedstock', label: 'Agricultural organic waste' },
+                    { value: 'animal-related-feedstock', label: 'Dairy & farm organic waste' },
+                    { value: 'other-organic-feedstock', label: 'Other organic waste' },
+                  ]}
+                />
                 <div>
                   <label className="block text-[13px] font-medium text-[#1f1b16]">Estimated daily quantity (kg)</label>
                   <input

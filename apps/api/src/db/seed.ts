@@ -153,7 +153,7 @@ const CATEGORIES = [
   },
   {
     slug: 'agricultural-feedstock',
-    name: 'Agricultural feedstock',
+    name: 'Agricultural organic waste',
     description: 'Crop residues, green fodder rejects, and pre-treated farm biomass suitable for anaerobic digestion.',
     examples: 'Chopped Napier grass, sugarcane trash/press mud, green maize stover, spoiled silage',
     segregationGuidance: 'Ensure pre-chopping or size limits match plant digester specifications.',
@@ -163,7 +163,7 @@ const CATEGORIES = [
   },
   {
     slug: 'animal-related-feedstock',
-    name: 'Animal-related feedstock',
+    name: 'Dairy & farm organic waste',
     description: 'Dairy barn manure, poultry litter (where plant-permitted), and cattle shed slurry.',
     examples: 'Cow dung slurry, buffalo shed manure, dairy farm washings',
     segregationGuidance: 'Keep bedding stones, ropes, and veterinary sharps completely separate.',
@@ -173,7 +173,7 @@ const CATEGORIES = [
   },
   {
     slug: 'food-processing-residues',
-    name: 'Food processing residues',
+    name: 'Food processing waste',
     description: 'Consistent industrial organic byproducts from beverage, dairy, starch, and canning units.',
     examples: 'Fruit pulp pomace, whey/dairy sludge, spent brewery grain, potato peel slurry',
     segregationGuidance: 'Store in sealed food-grade totes or tankers to prevent acidification.',
@@ -183,7 +183,7 @@ const CATEGORIES = [
   },
   {
     slug: 'other-organic-feedstock',
-    name: 'Other suitable organic feedstock',
+    name: 'Other organic waste',
     description: 'Oilseed cake residues, floral market waste, and other verified biodegradable substrates.',
     examples: 'De-oiled cake fines, marigold/temple flower waste (de-wired), glycerin-free organics',
     segregationGuidance: 'Remove floral threads, plastic garlands, and inorganic offerings.',
@@ -442,7 +442,7 @@ export async function runSeed(): Promise<void> {
         { slug: 'fruit-vegetable-waste', minBatch: 200, maxContam: 4, seg: 'Crate-free loose produce or lined drums' },
         { slug: 'food-processing-residues', minBatch: 300, maxContam: 2, seg: 'Pumpable pulp or sealed IBC totes' },
       ],
-      reqTitle: 'Daily Segregated Kitchen & Produce Feedstock — Peenya',
+      reqTitle: 'Daily Segregated Kitchen & Produce Waste — Peenya',
       reqModel: 'PAID_SUPPLY',
       rateInr: 1.8,
       collectionMethod: 'PLANT_PICKUP',

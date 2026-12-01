@@ -138,3 +138,39 @@ export function haversineDistanceKm(
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return Number((R * c).toFixed(2));
 }
+
+export interface EnergyYieldFactor {
+  biogasM3PerKg: number;
+  cbgKgPerKg: number;
+  kwhPerKg: number;
+  label: string;
+}
+
+/**
+ * Standard conservative anaerobic digestion yield benchmarks per kg wet organic feedstock
+ * (biogas ~55-60% CH4, ~5.5 kWh thermal-equivalent / m3 biogas, ~0.46 kg CBG / m3 biogas).
+ */
+export const FEEDSTOCK_ENERGY_FACTORS: Record<string, EnergyYieldFactor> = {
+  'food-waste': { biogasM3PerKg: 0.12, cbgKgPerKg: 0.055, kwhPerKg: 0.66, label: 'Cooked & prep food organics' },
+  'cooked-kitchen-waste': { biogasM3PerKg: 0.12, cbgKgPerKg: 0.055, kwhPerKg: 0.66, label: 'Cooked kitchen organics' },
+  'bakery-and-confectionery': { biogasM3PerKg: 0.15, cbgKgPerKg: 0.069, kwhPerKg: 0.83, label: 'High-carbohydrate bakery' },
+  'fruit-vegetable-waste': { biogasM3PerKg: 0.09, cbgKgPerKg: 0.041, kwhPerKg: 0.50, label: 'High-moisture produce' },
+  'mandi-produce-culls': { biogasM3PerKg: 0.09, cbgKgPerKg: 0.041, kwhPerKg: 0.50, label: 'Market produce culls' },
+  'agricultural-feedstock': { biogasM3PerKg: 0.11, cbgKgPerKg: 0.051, kwhPerKg: 0.61, label: 'Pre-treated agri biomass' },
+  'animal-related-feedstock': { biogasM3PerKg: 0.05, cbgKgPerKg: 0.023, kwhPerKg: 0.28, label: 'Dairy & cattle slurry' },
+  'food-processing-residues': { biogasM3PerKg: 0.14, cbgKgPerKg: 0.064, kwhPerKg: 0.77, label: 'Industrial food pulp/whey' },
+  'other-organic-feedstock': { biogasM3PerKg: 0.08, cbgKgPerKg: 0.037, kwhPerKg: 0.44, label: 'Other biodegradable organics' },
+};
+
+export function estimateFeedstockEnergyYield(categorySlug: string, acceptedKg: number) {
+  const factor = FEEDSTOCK_ENERGY_FACTORS[categorySlug] ?? FEEDSTOCK_ENERGY_FACTORS['other-organic-feedstock'];
+  const safeKg = Math.max(0, acceptedKg);
+  return {
+    acceptedKg: Number(safeKg.toFixed(2)),
+    biogasM3PerKg: factor.biogasM3PerKg,
+    estimatedBiogasM3: Number((safeKg * factor.biogasM3PerKg).toFixed(1)),
+    estimatedCbgKg: Number((safeKg * factor.cbgKgPerKg).toFixed(1)),
+    estimatedEnergyKwh: Number((safeKg * factor.kwhPerKg).toFixed(1)),
+  };
+}
+

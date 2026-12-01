@@ -14,7 +14,11 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { createProcurementRequirementSchema, plantProfileSchema } from '@biosetu/shared';
+import {
+  createProcurementRequirementSchema,
+  estimateFeedstockEnergyYield,
+  plantProfileSchema,
+} from '@biosetu/shared';
 import {
   CurrentUser,
   JwtAuthGuard,
@@ -92,7 +96,7 @@ export class PlantsController {
   @Get('me/overview')
   async getPlantOverview(@CurrentUser() user: AuthUserContext) {
     const ppId = await this.getPlantProfileId(user.organizationId);
-    return queryOne(
+    const stats = await queryOne(
       `SELECT
         (SELECT COUNT(*)::int FROM procurement_requirements WHERE plant_profile_id = $1 AND is_active = TRUE) AS "activeRequirements",
         (SELECT COUNT(DISTINCT supplier_profile_id)::int FROM supply_contracts WHERE plant_profile_id = $1 AND status = 'ACTIVE') AS "activeSuppliers",
@@ -102,6 +106,91 @@ export class PlantsController {
         (SELECT COALESCE(SUM(net_supplier_amount_inr), 0)::float FROM financial_transactions WHERE plant_org_id = $2 AND payment_status IN ('PENDING', 'PARTIAL')) AS "pendingPayablesInr"`,
       [ppId, user.organizationId],
     );
+
+    const rawByCategory = await queryMany<{
+      categoryName: string;
+      slug: string;
+      acceptedKg: number;
+      deliveriesCount: number;
+    }>(
+      `SELECT fc.name AS "categoryName", fc.slug,
+              COUNT(it.id)::int AS "deliveriesCount",
+              COALESCE(SUM(it.quantity_delta_kg), 0)::float AS "acceptedKg"
+       FROM inventory_transactions it
+       JOIN feedstock_categories fc ON fc.id = it.category_id
+       WHERE it.plant_profile_id = $1
+       GROUP BY fc.name, fc.slug
+       ORDER BY "acceptedKg" DESC`,
+      [ppId],
+    );
+
+    const intakeByCategory = rawByCategory.map((row) => {
+      const energy = estimateFeedstockEnergyYield(row.slug, row.acceptedKg);
+      return {
+        categoryName: row.categoryName,
+        slug: row.slug,
+        deliveriesCount: row.deliveriesCount,
+        ...energy,
+      };
+    });
+
+    const rawSeries = await queryMany<{
+      orderNumber: string;
+      supplierName: string;
+      categoryName: string;
+      slug: string;
+      acceptedKg: number;
+      recordedAt: string;
+    }>(
+      `SELECT co.order_number AS "orderNumber",
+              sup_org.name AS "supplierName",
+              fc.name AS "categoryName",
+              fc.slug,
+              it.quantity_delta_kg::float AS "acceptedKg",
+              it.recorded_at AS "recordedAt"
+       FROM inventory_transactions it
+       JOIN feedstock_categories fc ON fc.id = it.category_id
+       JOIN delivery_records dr ON dr.id = it.delivery_record_id
+       JOIN collection_orders co ON co.id = dr.collection_order_id
+       JOIN supply_contracts sc ON sc.id = co.contract_id
+       JOIN supplier_profiles sp ON sp.id = sc.supplier_profile_id
+       JOIN organizations sup_org ON sup_org.id = sp.organization_id
+       WHERE it.plant_profile_id = $1
+       ORDER BY it.recorded_at ASC
+       LIMIT 12`,
+      [ppId],
+    );
+
+    const intakeSeries = rawSeries.map((row) => {
+      const energy = estimateFeedstockEnergyYield(row.slug, row.acceptedKg);
+      return {
+        orderNumber: row.orderNumber,
+        supplierName: row.supplierName,
+        categoryName: row.categoryName,
+        recordedAt: row.recordedAt,
+        acceptedKg: row.acceptedKg,
+        estimatedBiogasM3: energy.estimatedBiogasM3,
+        estimatedCbgKg: energy.estimatedCbgKg,
+        estimatedEnergyKwh: energy.estimatedEnergyKwh,
+      };
+    });
+
+    const energySummary = intakeByCategory.reduce(
+      (acc, cur) => ({
+        totalAcceptedKg: Number((acc.totalAcceptedKg + cur.acceptedKg).toFixed(2)),
+        estimatedBiogasM3: Number((acc.estimatedBiogasM3 + cur.estimatedBiogasM3).toFixed(1)),
+        estimatedCbgKg: Number((acc.estimatedCbgKg + cur.estimatedCbgKg).toFixed(1)),
+        estimatedEnergyKwh: Number((acc.estimatedEnergyKwh + cur.estimatedEnergyKwh).toFixed(1)),
+      }),
+      { totalAcceptedKg: 0, estimatedBiogasM3: 0, estimatedCbgKg: 0, estimatedEnergyKwh: 0 },
+    );
+
+    return {
+      ...stats,
+      energySummary,
+      intakeByCategory,
+      intakeSeries,
+    };
   }
 
   @ApiBearerAuth()

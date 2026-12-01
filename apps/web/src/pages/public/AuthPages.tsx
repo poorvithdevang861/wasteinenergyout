@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BrandMark } from '../../components/BrandMark';
+import { SelectField } from '../../components/SelectField';
 import { apiFetch } from '../../lib/api';
 import { useAuth, type AuthUser } from '../../lib/auth';
 
@@ -472,24 +473,22 @@ export function RegisterPage({ orgType }: { orgType: 'SUPPLIER' | 'PLANT' }) {
 
           {orgType === 'SUPPLIER' && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block text-[13px] font-medium text-[#1f1b16]">Business type</label>
-                <select
-                  value={businessType}
-                  onChange={(e) => setBusinessType(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-lg border border-black/12 bg-white px-3 text-[14px]"
-                >
-                  <option value="RESTAURANT">Restaurant</option>
-                  <option value="HOTEL">Hotel</option>
-                  <option value="COMMERCIAL_KITCHEN">Commercial kitchen</option>
-                  <option value="FRUIT_VEG_MARKET">Fruit &amp; vegetable market</option>
-                  <option value="FOOD_PROCESSING">Food processing unit</option>
-                  <option value="GROCERY_DISTRIBUTION">Grocery distribution</option>
-                  <option value="AGRICULTURAL">Agricultural business</option>
-                  <option value="DAIRY">Dairy business</option>
-                  <option value="HOUSING_INSTITUTIONAL">Housing / institutional</option>
-                </select>
-              </div>
+              <SelectField
+                label="Business type"
+                value={businessType}
+                onChange={setBusinessType}
+                options={[
+                  { value: 'RESTAURANT', label: 'Restaurant' },
+                  { value: 'HOTEL', label: 'Hotel' },
+                  { value: 'COMMERCIAL_KITCHEN', label: 'Commercial kitchen' },
+                  { value: 'FRUIT_VEG_MARKET', label: 'Fruit & vegetable market' },
+                  { value: 'FOOD_PROCESSING', label: 'Food processing unit' },
+                  { value: 'GROCERY_DISTRIBUTION', label: 'Grocery distribution' },
+                  { value: 'AGRICULTURAL', label: 'Agricultural business' },
+                  { value: 'DAIRY', label: 'Dairy business' },
+                  { value: 'HOUSING_INSTITUTIONAL', label: 'Housing / institutional' },
+                ]}
+              />
               <div>
                 <label className="block text-[13px] font-medium text-[#1f1b16]">City</label>
                 <input

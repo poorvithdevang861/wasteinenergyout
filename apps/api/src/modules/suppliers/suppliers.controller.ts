@@ -81,7 +81,64 @@ export class SuppliersController {
         (SELECT COALESCE(SUM(net_supplier_amount_inr), 0)::float FROM financial_transactions WHERE supplier_org_id = $2 AND payment_status IN ('PENDING', 'PARTIAL')) AS "pendingSettlementInr"`,
       [spId, user.organizationId],
     );
-    return stats;
+
+    const supplyPipeline = await queryOne(
+      `SELECT
+         COALESCE(SUM(dr.declared_kg), 0)::float AS "declaredKg",
+         COALESCE(SUM(dr.pickup_kg), 0)::float AS "pickupKg",
+         COALESCE(SUM(dr.receiving_kg), 0)::float AS "receivingKg",
+         COALESCE(SUM(qi.accepted_kg), 0)::float AS "acceptedKg",
+         COALESCE(SUM(qi.rejected_kg), 0)::float AS "rejectedKg",
+         COALESCE(SUM(qi.physical_discrepancy_kg), 0)::float AS "physicalDiscrepancyKg"
+       FROM quality_inspections qi
+       JOIN delivery_records dr ON dr.id = qi.delivery_record_id
+       JOIN collection_orders co ON co.id = dr.collection_order_id
+       JOIN supply_contracts sc ON sc.id = co.contract_id
+       WHERE sc.supplier_profile_id = $1`,
+      [spId],
+    );
+
+    const suppliedByCategory = await queryMany(
+      `SELECT fc.name AS "categoryName", fc.slug,
+              COUNT(qi.id)::int AS "deliveriesCount",
+              COALESCE(SUM(dr.declared_kg), 0)::float AS "declaredKg",
+              COALESCE(SUM(qi.accepted_kg), 0)::float AS "acceptedKg",
+              COALESCE(SUM(qi.rejected_kg), 0)::float AS "rejectedKg"
+       FROM quality_inspections qi
+       JOIN delivery_records dr ON dr.id = qi.delivery_record_id
+       JOIN collection_orders co ON co.id = dr.collection_order_id
+       JOIN supply_contracts sc ON sc.id = co.contract_id
+       JOIN feedstock_categories fc ON fc.id = sc.category_id
+       WHERE sc.supplier_profile_id = $1
+       GROUP BY fc.name, fc.slug
+       ORDER BY "acceptedKg" DESC`,
+      [spId],
+    );
+
+    const supplySeries = await queryMany(
+      `SELECT co.order_number AS "orderNumber",
+              pp.plant_name AS "plantName",
+              dr.delivered_at AS "deliveredAt",
+              dr.declared_kg::float AS "declaredKg",
+              qi.accepted_kg::float AS "acceptedKg",
+              qi.rejected_kg::float AS "rejectedKg"
+       FROM quality_inspections qi
+       JOIN delivery_records dr ON dr.id = qi.delivery_record_id
+       JOIN collection_orders co ON co.id = dr.collection_order_id
+       JOIN supply_contracts sc ON sc.id = co.contract_id
+       JOIN plant_profiles pp ON pp.id = sc.plant_profile_id
+       WHERE sc.supplier_profile_id = $1
+       ORDER BY dr.delivered_at ASC
+       LIMIT 12`,
+      [spId],
+    );
+
+    return {
+      ...stats,
+      supplyPipeline,
+      suppliedByCategory,
+      supplySeries,
+    };
   }
 
   @ApiBearerAuth()

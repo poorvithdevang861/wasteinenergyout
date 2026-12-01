@@ -37,7 +37,13 @@ export class MatchingService {
    */
   async discoverPlantsForListing(
     listingId: string,
-    filters?: { maxDistanceKm?: number; commercialModel?: string },
+    filters?: {
+      maxDistanceKm?: number;
+      commercialModel?: string;
+      locality?: string;
+      lat?: number;
+      lng?: number;
+    },
   ): Promise<{ listing: Record<string, unknown>; matches: PlantMatchResult[]; noMatchFallback: boolean }> {
     const listing = await queryOne<{
       id: string;
@@ -70,6 +76,16 @@ export class MatchingService {
 
     const categoryIds = [listing.category_id];
     if (listing.parent_category_id) categoryIds.push(listing.parent_category_id);
+
+    const refLat =
+      typeof filters?.lat === 'number' && Number.isFinite(filters.lat)
+        ? filters.lat
+        : listing.latitude;
+    const refLng =
+      typeof filters?.lng === 'number' && Number.isFinite(filters.lng)
+        ? filters.lng
+        : listing.longitude;
+    const targetLocality = filters?.locality?.trim().toLowerCase() ?? '';
 
     const hasPostgis = await isPostgisAvailable();
     const candidates = await queryMany<{
@@ -116,7 +132,7 @@ export class MatchingService {
              AND o.is_suspended = FALSE
              AND pp.is_accepting = TRUE
              AND pfa.category_id = ANY($1::uuid[])`,
-      hasPostgis ? [categoryIds, listing.longitude, listing.latitude] : [categoryIds],
+      hasPostgis ? [categoryIds, refLng, refLat] : [categoryIds],
     );
 
     const listingQty = Number(listing.quantity_kg);
@@ -124,11 +140,12 @@ export class MatchingService {
 
     for (const plant of candidates) {
       const distanceKm =
-        plant.distance_km ??
-        haversineDistanceKm(listing.latitude, listing.longitude, plant.latitude, plant.longitude);
+        plant.distance_km ?? haversineDistanceKm(refLat, refLng, plant.latitude, plant.longitude);
       const serviceRadiusKm = Number(plant.service_radius_km);
+      const inSelectedLocality =
+        targetLocality.length > 0 && plant.locality.toLowerCase().includes(targetLocality);
 
-      if (distanceKm > serviceRadiusKm) continue;
+      if (!inSelectedLocality && distanceKm > serviceRadiusKm) continue;
       if (filters?.maxDistanceKm && distanceKm > filters.maxDistanceKm) continue;
       if (listingQty < Number(plant.min_batch_kg)) continue;
 
@@ -191,12 +208,24 @@ export class MatchingService {
         plant.commercial_models_supported.includes(listing.commercial_preference)
       ) {
         score += 10;
-        reasons.push(`Compatible commercial model (${listing.commercial_preference.replaceAll('_', ' ')})`);
+        const pricingLabel =
+          listing.commercial_preference === 'PAID_SUPPLY'
+            ? 'Paid per kg'
+            : listing.commercial_preference === 'FREE_SUPPLY'
+              ? 'Free pickup'
+              : 'Open to discuss pricing';
+        reasons.push(`Pricing terms aligned (${pricingLabel})`);
       }
 
       if (plant.supported_collection_methods.includes(listing.collection_preference)) {
         score += 10;
-        reasons.push(`Supports ${listing.collection_preference.replaceAll('_', ' ').toLowerCase()}`);
+        const collectLabel =
+          listing.collection_preference === 'PLANT_PICKUP'
+            ? 'buyer pickup from your site'
+            : listing.collection_preference === 'SUPPLIER_DELIVERY'
+              ? 'drop-off at plant'
+              : 'local transport';
+        reasons.push(`Supports ${collectLabel}`);
       }
 
       score += Math.min(5, badges.length);
@@ -232,7 +261,15 @@ export class MatchingService {
       });
     }
 
-    matches.sort((a, b) => b.score - a.score || a.distanceKm - b.distanceKm);
+    matches.sort((a, b) => {
+      if (targetLocality) {
+        const aLocal = a.locality.toLowerCase().includes(targetLocality) ? 1 : 0;
+        const bLocal = b.locality.toLowerCase().includes(targetLocality) ? 1 : 0;
+        if (bLocal !== aLocal) return bLocal - aLocal;
+        return a.distanceKm - b.distanceKm;
+      }
+      return b.score - a.score || a.distanceKm - b.distanceKm;
+    });
 
     return {
       listing: {

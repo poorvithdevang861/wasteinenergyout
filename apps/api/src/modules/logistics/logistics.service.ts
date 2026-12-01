@@ -390,6 +390,23 @@ export class LogisticsService {
               ft.other_charges_inr::float AS "otherChargesInr",
               ft.net_supplier_amount_inr::float AS "netSupplierAmountInr",
               ft.payment_status AS "paymentStatus",
+              COALESCE(
+                (SELECT SUM(pr.paid_amount_inr) FROM payment_records pr WHERE pr.financial_transaction_id = ft.id),
+                0
+              )::float AS "paidTotalInr",
+              COALESCE(
+                (SELECT json_agg(
+                   json_build_object(
+                     'paidAmountInr', pr.paid_amount_inr::float,
+                     'paymentReference', pr.payment_reference,
+                     'paymentMethod', pr.payment_method,
+                     'paidAt', pr.paid_at
+                   ) ORDER BY pr.paid_at DESC
+                 )
+                 FROM payment_records pr
+                 WHERE pr.financial_transaction_id = ft.id),
+                '[]'::json
+              ) AS "paymentRecords",
               sup_org.name AS "supplierName", plant_org.name AS "plantName",
               ft.created_at AS "createdAt"
        FROM financial_transactions ft

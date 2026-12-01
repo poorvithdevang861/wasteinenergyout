@@ -11,6 +11,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { AppShell, type NavGroup } from '../../components/AppShell';
+import { SelectField } from '../../components/SelectField';
 import { VerificationStrip } from '../../components/VerificationStrip';
 import { apiFetch } from '../../lib/api';
 
@@ -72,7 +73,7 @@ export function AdminOverviewPage() {
   return (
     <AdminShell title="Platform operations & KPIs">
       <div className="rounded-xl border border-black/[0.08] bg-white p-6">
-        <div className="text-[13px] text-[#737373]">North Star Metric · Accepted organic feedstock</div>
+        <div className="text-[13px] text-[#737373]">North Star Metric · Accepted organic waste</div>
         <div className="mt-2 font-mono-tabular text-[36px] font-medium leading-none text-[#2f5d3a]">
           {(k?.northStarAcceptedKg ?? 0).toLocaleString('en-IN')} kg
         </div>
@@ -97,13 +98,13 @@ export function AdminOverviewPage() {
       <div className="mt-6 rounded-xl border border-black/[0.08] bg-white p-5">
         <h2 className="text-[15px] font-medium text-[#171717]">Bangalore liquidity by category</h2>
         <p className="mt-1 text-[12px] text-[#737373]">
-          Verify accepting plants exist in each feedstock category before launching supplier acquisition campaigns.
+          Verify accepting plants exist in each waste category before launching supplier acquisition campaigns.
         </p>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-[13px]">
             <thead className="border-b border-black/[0.08] text-[#737373]">
               <tr>
-                <th className="py-2 font-medium">Feedstock category</th>
+                <th className="py-2 font-medium">Waste category</th>
                 <th className="py-2 text-right font-medium">Active listings</th>
                 <th className="py-2 text-right font-medium">Accepting plants</th>
               </tr>
@@ -266,19 +267,14 @@ export function AdminLeadsPage() {
                   {l.estimatedQuantityKg ?? '—'}
                 </td>
                 <td className="px-4 py-3">
-                  <select
+                  <SelectField
+                    size="sm"
                     value={l.status}
-                    onChange={(e) => updateLead.mutate({ id: l.id, status: e.target.value })}
-                    className="h-8 rounded-md border border-black/12 bg-white px-2 font-mono-tabular text-[12px]"
-                  >
-                    {['NEW', 'CONTACTED', 'INTERESTED', 'QUALIFIED', 'ONBOARDING', 'CONVERTED', 'NOT_INTERESTED'].map(
-                      (s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ),
+                    onChange={(val) => updateLead.mutate({ id: l.id, status: val })}
+                    options={['NEW', 'CONTACTED', 'INTERESTED', 'QUALIFIED', 'ONBOARDING', 'CONVERTED', 'NOT_INTERESTED'].map(
+                      (s) => ({ value: s, label: s }),
                     )}
-                  </select>
+                  />
                 </td>
               </tr>
             ))}
@@ -376,17 +372,11 @@ export function AdminAssistedOnboardingPage() {
             onChange={(e) => setForm({ ...form, locality: e.target.value })}
             className="h-9 rounded-lg border border-black/12 px-3 text-[13px]"
           />
-          <select
+          <SelectField
             value={form.categoryId || categories[0]?.id || ''}
-            onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-            className="h-9 rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
-          >
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setForm({ ...form, categoryId: val })}
+            options={categories.map((c) => ({ value: c.id, label: c.name }))}
+          />
           <input
             type="number"
             value={form.typicalQuantityKg}
@@ -476,7 +466,7 @@ export function AdminDisputesListingsAuditPage({ mode }: { mode: 'disputes' | 'l
         method: 'PATCH',
         body: JSON.stringify({
           status: 'RESOLVED',
-          resolutionNotes: 'Reviewed weighbridge evidence and issued final reconciliation note.',
+          resolutionNotes: 'Reviewed scale slip evidence and closed.',
         }),
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['disputes'] }),

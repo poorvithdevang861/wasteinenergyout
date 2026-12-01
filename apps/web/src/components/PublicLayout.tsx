@@ -131,7 +131,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
               Supplier-first B2B marketplace connecting Bangalore organic waste generators with verified commercial biogas and CBG plants.
             </p>
             <p className="mt-3 text-[12px] leading-5 text-[#7b7266]">
-              Acceptance, pricing, and collection depend on plant feedstock criteria, material quality, batch quantity, distance, and capacity.
+              Acceptance, pricing, and collection depend on plant waste criteria, material quality, batch quantity, distance, and capacity.
             </p>
           </div>
 

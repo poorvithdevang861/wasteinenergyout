@@ -2,44 +2,61 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Boxes,
-  ClipboardCheck,
-  ClipboardList,
+  CheckCircle2,
   Factory,
   Handshake,
   LayoutDashboard,
   ReceiptIndianRupee,
-  Scale,
   Search,
   Truck,
 } from 'lucide-react';
 import { AppShell, type NavGroup } from '../../components/AppShell';
+import {
+  PlantEnergyInfographic,
+  type PlantOverviewData,
+} from '../../components/FeedstockInfographics';
 import { OfferThreadCard, type OfferSummary } from '../../components/OfferThreadCard';
 import { ReconciliationLedger } from '../../components/ReconciliationLedger';
+import { SelectField } from '../../components/SelectField';
 import { apiFetch } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 
 const PLANT_NAV: NavGroup[] = [
   {
-    label: 'Procurement',
+    label: 'Sourcing & deals',
     items: [
       { to: '/plant', label: 'Overview', icon: LayoutDashboard, end: true },
       { to: '/plant/profile', label: 'Plant Profile', icon: Factory },
-      { to: '/plant/requirements', label: 'Procurement Reqs', icon: ClipboardList },
-      { to: '/plant/suppliers', label: 'Find Suppliers', icon: Search },
-      { to: '/plant/offers', label: 'Offers', icon: Handshake },
+      { to: '/plant/suppliers', label: 'Find Waste Providers', icon: Search },
+      { to: '/plant/offers', label: 'Deals', icon: Handshake },
     ],
   },
   {
-    label: 'Receiving & finance',
+    label: 'Intake & payments',
     items: [
-      { to: '/plant/agreements', label: 'Agreements', icon: ClipboardCheck },
-      { to: '/plant/collections', label: 'Incoming Collections', icon: Truck },
-      { to: '/plant/deliveries', label: 'Quality Inspection', icon: Scale },
-      { to: '/plant/inventory', label: 'Inventory Ledger', icon: Boxes },
-      { to: '/plant/finance', label: 'Financial Records', icon: ReceiptIndianRupee },
+      { to: '/plant/collections', label: 'Incoming & Weight Check', icon: Truck },
+      { to: '/plant/inventory', label: 'Intake Log', icon: Boxes },
+      { to: '/plant/finance', label: 'Payments', icon: ReceiptIndianRupee },
     ],
   },
 ];
+
+const PLANT_PRICING_LABELS: Record<string, string> = {
+  OPEN_TO_NEGOTIATION: 'Open to discuss',
+  PAID_SUPPLY: 'Paid per kg',
+  FREE_SUPPLY: 'Free pickup',
+  DISPOSAL_FEE: 'Processing fee',
+};
+
+const PLANT_STATUS_LABELS: Record<string, string> = {
+  SCHEDULED: 'Pickup scheduled',
+  ASSIGNED: 'Vehicle assigned',
+  PICKED_UP: 'Picked up',
+  IN_TRANSIT: 'In transit',
+  DELIVERED: 'Arrived at gate',
+  INSPECTED: 'Weighed & accepted',
+  CANCELLED: 'Cancelled',
+};
 
 function PlantShell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -52,15 +69,7 @@ function PlantShell({ title, children }: { title: string; children: React.ReactN
 export function PlantOverviewPage() {
   const { data: overview } = useQuery({
     queryKey: ['plant-overview'],
-    queryFn: () =>
-      apiFetch<{
-        activeRequirements: number;
-        activeSuppliers: number;
-        pendingOffers: number;
-        upcomingDeliveries: number;
-        acceptedInventoryKg: number;
-        pendingPayablesInr: number;
-      }>('/plants/me/overview'),
+    queryFn: () => apiFetch<PlantOverviewData>('/plants/me/overview'),
   });
 
   const { data: inventory = [] } = useQuery({
@@ -100,16 +109,22 @@ export function PlantOverviewPage() {
         ))}
       </div>
 
+      {overview && (
+        <div className="mt-6">
+          <PlantEnergyInfographic data={overview} />
+        </div>
+      )}
+
       <div className="mt-6 grid gap-4 lg:grid-cols-12">
         <div className="rounded-xl border border-black/[0.08] bg-white p-5 lg:col-span-8">
-          <h2 className="text-[15px] font-medium text-[#171717]">Append-only feedstock intake</h2>
+          <h2 className="text-[15px] font-medium text-[#171717]">Verified waste intake log</h2>
           <div className="mt-4 divide-y divide-black/[0.06] text-[13px]">
             {inventory.slice(0, 6).map((row) => (
               <div key={row.id} className="flex items-center justify-between py-3">
                 <div>
                   <div className="font-medium text-[#171717]">{row.categoryName}</div>
                   <div className="font-mono-tabular text-[12px] text-[#737373]">
-                    {row.weighbridgeSlipRef ?? 'Receiving weighment'} ·{' '}
+                    {row.weighbridgeSlipRef ?? 'Plant weigh-in'} ·{' '}
                     {new Date(row.recordedAt).toLocaleDateString('en-IN')}
                   </div>
                 </div>
@@ -119,7 +134,7 @@ export function PlantOverviewPage() {
               </div>
             ))}
             {inventory.length === 0 && (
-              <div className="py-6 text-[#737373]">No accepted feedstock recorded yet.</div>
+              <div className="py-6 text-[#737373]">No accepted waste recorded yet.</div>
             )}
           </div>
         </div>
@@ -249,7 +264,7 @@ export function PlantProfilePage() {
       )}
 
       <div className="mt-6 rounded-xl border border-black/[0.08] bg-white p-5">
-        <h3 className="text-[15px] font-medium text-[#171717]">Accepted feedstock categories</h3>
+        <h3 className="text-[15px] font-medium text-[#171717]">Accepted waste categories</h3>
         <div className="mt-3 divide-y divide-black/[0.06] text-[13px]">
           {data?.acceptance.map((a) => (
             <div key={a.id} className="flex flex-wrap items-center justify-between py-3">
@@ -265,17 +280,11 @@ export function PlantProfilePage() {
         </div>
 
         <div className="mt-5 grid gap-3 border-t border-black/[0.08] pt-4 sm:grid-cols-4">
-          <select
+          <SelectField
             value={catId || categories[0]?.id || ''}
-            onChange={(e) => setCatId(e.target.value)}
-            className="h-9 rounded-lg border border-black/12 bg-white px-2 text-[13px]"
-          >
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            onChange={setCatId}
+            options={categories.map((c) => ({ value: c.id, label: c.name }))}
+          />
           <input
             type="number"
             value={minBatch}
@@ -368,7 +377,7 @@ export function PlantRequirementsPage() {
   return (
     <PlantShell title="Procurement requirements">
       <div className="rounded-xl border border-black/[0.08] bg-white p-5">
-        <h2 className="text-[16px] font-medium text-[#171717]">Publish feedstock requirement</h2>
+        <h2 className="text-[16px] font-medium text-[#171717]">Publish waste requirement</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -383,26 +392,20 @@ export function PlantRequirementsPage() {
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             className="h-9 rounded-lg border border-black/12 px-3 text-[13px] sm:col-span-2"
           />
-          <select
+          <SelectField
             value={form.categoryId || categories[0]?.id || ''}
-            onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-            className="h-9 rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
-          >
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <select
+            onChange={(val) => setForm({ ...form, categoryId: val })}
+            options={categories.map((c) => ({ value: c.id, label: c.name }))}
+          />
+          <SelectField
             value={form.commercialModel}
-            onChange={(e) => setForm({ ...form, commercialModel: e.target.value })}
-            className="h-9 rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
-          >
-            <option value="PAID_SUPPLY">PAID_SUPPLY</option>
-            <option value="FREE_SUPPLY">FREE_SUPPLY</option>
-            <option value="DISPOSAL_FEE">DISPOSAL_FEE</option>
-          </select>
+            onChange={(val) => setForm({ ...form, commercialModel: val })}
+            options={[
+              { value: 'PAID_SUPPLY', label: 'PAID_SUPPLY' },
+              { value: 'FREE_SUPPLY', label: 'FREE_SUPPLY' },
+              { value: 'DISPOSAL_FEE', label: 'DISPOSAL_FEE' },
+            ]}
+          />
           <input
             type="number"
             step="0.1"
@@ -482,7 +485,7 @@ export function PlantDiscoverSuppliersPage() {
           transportPaidBy: 'PLANT',
           contractDurationDays: 30,
           quantityTolerancePct: 10,
-          qualityRequirements: 'Source-segregated organic feedstock',
+          qualityRequirements: 'Source-segregated organic waste',
           cancellationConditions: '48 hours prior notice',
           validHours: 72,
         }),
@@ -505,12 +508,13 @@ export function PlantDiscoverSuppliersPage() {
                 </div>
                 <div className="mt-1 text-[16px] font-medium text-[#171717]">{s.title}</div>
                 <div className="mt-1 font-mono-tabular text-[12px] text-[#525252]">
-                  {s.categoryName} · {s.quantityKg.toLocaleString('en-IN')} kg · {s.commercialPreference}
+                  {s.categoryName} · {s.quantityKg.toLocaleString('en-IN')} kg ·{' '}
+                  {PLANT_PRICING_LABELS[s.commercialPreference] ?? s.commercialPreference}
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <span className="rounded border border-black/10 bg-[#fafafa] px-2 py-0.5 font-mono-tabular text-[11px]">
-                  {s.verificationStatus}
+                  {s.verificationStatus === 'VERIFIED' ? 'Verified' : s.verificationStatus}
                 </span>
                 <button
                   type="button"
@@ -518,7 +522,7 @@ export function PlantDiscoverSuppliersPage() {
                   onClick={() => sendOffer.mutate(s)}
                   className="h-9 rounded-lg bg-[#2f5d3a] px-3.5 text-[13px] font-medium text-white disabled:opacity-60"
                 >
-                  {sentFor === s.listingId ? 'Offer sent' : 'Send offer'}
+                  {sentFor === s.listingId ? 'Request sent' : 'Send pickup offer'}
                 </button>
               </div>
             </div>
@@ -529,19 +533,17 @@ export function PlantDiscoverSuppliersPage() {
   );
 }
 
-export function PlantOffersAgreementsPage({ tab }: { tab: 'offers' | 'agreements' }) {
+export function PlantOffersAgreementsPage(_props?: { tab?: 'offers' | 'agreements' }) {
   const { user } = useAuth();
   const qc = useQueryClient();
 
   const { data: offers = [] } = useQuery({
     queryKey: ['offers'],
-    enabled: tab === 'offers',
     queryFn: () => apiFetch<OfferSummary[]>('/offers'),
   });
 
   const { data: contracts = [] } = useQuery({
     queryKey: ['contracts'],
-    enabled: tab === 'agreements',
     queryFn: () =>
       apiFetch<
         Array<{
@@ -556,6 +558,22 @@ export function PlantOffersAgreementsPage({ tab }: { tab: 'offers' | 'agreements
           status: string;
         }>
       >('/contracts'),
+  });
+
+  const { data: collections = [] } = useQuery({
+    queryKey: ['collections'],
+    queryFn: () =>
+      apiFetch<
+        Array<{
+          id: string;
+          contractId: string;
+          contractNumber: string;
+          scheduledDate: string;
+          declaredKg: number;
+          acceptedKg: number | null;
+          status: string;
+        }>
+      >('/collections'),
   });
 
   const schedulePickup = useMutation({
@@ -573,45 +591,92 @@ export function PlantOffersAgreementsPage({ tab }: { tab: 'offers' | 'agreements
     onSuccess: () => qc.invalidateQueries({ queryKey: ['collections'] }),
   });
 
+  const collectionsByContract = new Map<string, (typeof collections)[number]>();
+  for (const col of collections) {
+    const key = col.contractId || col.contractNumber;
+    if (!collectionsByContract.has(key)) collectionsByContract.set(key, col);
+  }
+
+  const openOffers = offers.filter((o) => o.status === 'PENDING' || o.status === 'COUNTERED');
+
   return (
-    <PlantShell title={tab === 'offers' ? 'Procurement offers' : 'Supply agreements'}>
-      {tab === 'offers' ? (
-        <div className="space-y-3">
-          {offers.map((o) => (
-            <OfferThreadCard
-              key={o.id}
-              offer={o}
-              currentOrgId={user?.organizationId}
-              counterpartyLabel={o.supplierName ?? ''}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {contracts.map((c) => (
-            <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/[0.08] bg-white p-5">
-              <div>
-                <div className="font-mono-tabular text-[12px] text-[#737373]">
-                  {c.contractNumber} · {c.categoryName}
-                </div>
-                <div className="mt-1 text-[16px] font-medium text-[#171717]">{c.supplierName}</div>
+    <PlantShell title="Deals & incoming requests">
+      <div className="space-y-6">
+        <div>
+          <h2 className="mb-3 text-[15px] font-medium text-[#171717]">
+            Open requests ({openOffers.length})
+          </h2>
+          <div className="space-y-3">
+            {openOffers.map((o) => (
+              <OfferThreadCard
+                key={o.id}
+                offer={o}
+                currentOrgId={user?.organizationId}
+                counterpartyLabel={o.supplierName ?? ''}
+              />
+            ))}
+            {openOffers.length === 0 && (
+              <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
+                No pending requests. Reach out to providers under Find Waste Providers.
               </div>
-              <div className="flex items-center gap-3">
-                <span className="font-mono-tabular text-[13px]">
-                  {c.quantityKg} kg · {c.commercialModel} · ₹{c.pricePerKgInr}/kg
-                </span>
-                <button
-                  type="button"
-                  onClick={() => schedulePickup.mutate(c)}
-                  className="h-8 rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white"
+            )}
+          </div>
+        </div>
+
+        <div>
+          <h2 className="mb-3 text-[15px] font-medium text-[#171717]">
+            Confirmed deals ({contracts.length})
+          </h2>
+          <div className="space-y-3">
+            {contracts.map((c) => {
+              const bookedCol =
+                collectionsByContract.get(c.id) ?? collectionsByContract.get(c.contractNumber);
+              return (
+                <div
+                  key={c.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/[0.08] bg-white p-5"
                 >
-                  Schedule incoming collection
-                </button>
+                  <div>
+                    <div className="font-mono-tabular text-[12px] text-[#737373]">
+                      {c.contractNumber} · {c.categoryName}
+                    </div>
+                    <div className="mt-1 text-[16px] font-medium text-[#171717]">
+                      {c.supplierName}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-mono-tabular text-[13px]">
+                      {c.quantityKg.toLocaleString('en-IN')} kg ·{' '}
+                      {PLANT_PRICING_LABELS[c.commercialModel] ?? c.commercialModel} · ₹
+                      {c.pricePerKgInr}/kg
+                    </span>
+                    {bookedCol ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-[#2f5d3a]/25 bg-[#edf4ef] px-2.5 py-1 font-mono-tabular text-[12px] text-[#1e4027]">
+                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        {PLANT_STATUS_LABELS[bookedCol.status] ?? bookedCol.status}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={schedulePickup.isPending}
+                        onClick={() => schedulePickup.mutate(c)}
+                        className="h-8 rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white hover:bg-[#254b2e]"
+                      >
+                        Schedule incoming pickup
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            {contracts.length === 0 && (
+              <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
+                No confirmed deals yet.
               </div>
-            </div>
-          ))}
+            )}
+          </div>
         </div>
-      )}
+      </div>
     </PlantShell>
   );
 }
@@ -668,119 +733,145 @@ export function PlantDeliveriesInspectionPage() {
     onError: (err) => setErrMsg((err as Error).message),
   });
 
-  return (
-    <PlantShell title="Incoming deliveries & quality inspection">
-      <div className="space-y-4">
-        {collections.map((c) => (
-          <div key={c.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="font-mono-tabular text-[12px] text-[#737373]">
-                  {c.orderNumber} · {c.categoryName} · Declared {c.declaredKg} kg
-                </div>
-                <div className="mt-1 text-[16px] font-medium text-[#171717]">{c.supplierName}</div>
-              </div>
-              <span className="rounded border border-black/10 px-2.5 py-0.5 font-mono-tabular text-[12px]">
-                {c.status}
-              </span>
-            </div>
+  const pendingChecks = collections.filter((c) => c.status !== 'INSPECTED' && c.status !== 'CANCELLED');
+  const completedChecks = collections.filter((c) => c.status === 'INSPECTED');
 
-            {c.status === 'INSPECTED' && c.receivingKg !== null ? (
-              <div className="mt-4">
-                <ReconciliationLedger
-                  declaredKg={c.declaredKg}
-                  pickupKg={c.pickupKg}
-                  receivingKg={c.receivingKg}
-                  acceptedKg={c.acceptedKg ?? 0}
-                  rejectedKg={c.rejectedKg ?? 0}
-                  physicalDiscrepancyKg={c.physicalDiscrepancyKg ?? 0}
-                />
-              </div>
-            ) : activeId === c.id ? (
-              <div className="mt-4 space-y-3 border-t border-black/[0.06] pt-4">
-                {errMsg && (
-                  <div className="rounded-lg border border-[#dc2626]/25 bg-[#fef2f2] p-2.5 text-[12px] text-[#dc2626]">
-                    {errMsg}
-                  </div>
-                )}
-                <div className="grid gap-3 sm:grid-cols-4">
-                  <div>
-                    <label className="block text-[11px] text-[#737373]">Receiving kg</label>
-                    <input
-                      type="number"
-                      value={receivingKg}
-                      onChange={(e) => setReceivingKg(e.target.value)}
-                      className="mt-1 h-9 w-full rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-[#737373]">Accepted kg</label>
-                    <input
-                      type="number"
-                      value={acceptedKg}
-                      onChange={(e) => setAcceptedKg(e.target.value)}
-                      className="mt-1 h-9 w-full rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-[#737373]">Rejected kg</label>
-                    <input
-                      type="number"
-                      value={rejectedKg}
-                      onChange={(e) => setRejectedKg(e.target.value)}
-                      className="mt-1 h-9 w-full rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-[#737373]">Weighbridge slip</label>
-                    <input
-                      value={slipRef}
-                      onChange={(e) => setSlipRef(e.target.value)}
-                      className="mt-1 h-9 w-full rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
-                    />
-                  </div>
-                </div>
-                <input
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="Rejection reason / quality notes (required if rejected > 0)"
-                  className="h-9 w-full rounded-lg border border-black/12 px-3 text-[13px]"
-                />
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => inspectMutation.mutate(c.id)}
-                    className="h-9 rounded-lg bg-[#2f5d3a] px-4 text-[13px] font-medium text-white"
-                  >
-                    Finalize immutable inspection
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveId(null)}
-                    className="h-9 rounded-lg border border-black/10 px-3 text-[13px]"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-3 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReceivingKg(String(c.pickupKg ?? c.declaredKg));
-                    setAcceptedKg(String(c.pickupKg ?? c.declaredKg));
-                    setRejectedKg('0');
-                    setActiveId(c.id);
-                  }}
-                  className="h-8 rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white"
-                >
-                  Record receiving &amp; inspect
-                </button>
+  const renderCollectionCard = (c: (typeof collections)[number]) => (
+    <div key={c.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="font-mono-tabular text-[12px] text-[#737373]">
+            {c.orderNumber} · {c.categoryName} · {c.declaredKg.toLocaleString('en-IN')} kg estimated
+          </div>
+          <div className="mt-1 text-[16px] font-medium text-[#171717]">{c.supplierName}</div>
+        </div>
+        <span className="rounded border border-black/10 bg-[#fafafa] px-2.5 py-0.5 font-mono-tabular text-[12px] text-[#1e4027]">
+          {PLANT_STATUS_LABELS[c.status] ?? c.status}
+        </span>
+      </div>
+
+      {c.status === 'INSPECTED' && c.receivingKg !== null ? (
+        <div className="mt-4">
+          <ReconciliationLedger
+            declaredKg={c.declaredKg}
+            pickupKg={c.pickupKg}
+            receivingKg={c.receivingKg}
+            acceptedKg={c.acceptedKg ?? 0}
+            rejectedKg={c.rejectedKg ?? 0}
+            physicalDiscrepancyKg={c.physicalDiscrepancyKg ?? 0}
+          />
+        </div>
+      ) : activeId === c.id ? (
+        <div className="mt-4 space-y-3 border-t border-black/[0.06] pt-4">
+          {errMsg && (
+            <div className="rounded-lg border border-[#dc2626]/25 bg-[#fef2f2] p-2.5 text-[12px] text-[#dc2626]">
+              {errMsg}
+            </div>
+          )}
+          <div className="grid gap-3 sm:grid-cols-4">
+            <div>
+              <label className="block text-[11px] text-[#737373]">Arrived kg</label>
+              <input
+                type="number"
+                value={receivingKg}
+                onChange={(e) => setReceivingKg(e.target.value)}
+                className="mt-1 h-9 w-full rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-[#737373]">Accepted kg</label>
+              <input
+                type="number"
+                value={acceptedKg}
+                onChange={(e) => setAcceptedKg(e.target.value)}
+                className="mt-1 h-9 w-full rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-[#737373]">Rejected kg</label>
+              <input
+                type="number"
+                value={rejectedKg}
+                onChange={(e) => setRejectedKg(e.target.value)}
+                className="mt-1 h-9 w-full rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-[#737373]">Weight slip #</label>
+              <input
+                value={slipRef}
+                onChange={(e) => setSlipRef(e.target.value)}
+                className="mt-1 h-9 w-full rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
+              />
+            </div>
+          </div>
+          <input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Quality or rejection note (required if rejected > 0)"
+            className="h-9 w-full rounded-lg border border-black/12 px-3 text-[13px]"
+          />
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => inspectMutation.mutate(c.id)}
+              className="h-9 rounded-lg bg-[#2f5d3a] px-4 text-[13px] font-medium text-white"
+            >
+              Save weight check
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveId(null)}
+              className="h-9 rounded-lg border border-black/10 px-3 text-[13px]"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 flex justify-end">
+          <button
+            type="button"
+            onClick={() => {
+              setReceivingKg(String(c.pickupKg ?? c.declaredKg));
+              setAcceptedKg(String(c.pickupKg ?? c.declaredKg));
+              setRejectedKg('0');
+              setActiveId(c.id);
+            }}
+            className="h-8 rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white hover:bg-[#254b2e]"
+          >
+            Log arrival weight &amp; check
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <PlantShell title="Incoming pickups & weight check">
+      <div className="space-y-6">
+        <div>
+          <h2 className="mb-3 text-[15px] font-medium text-[#171717]">
+            Awaiting arrival &amp; weight check ({pendingChecks.length})
+          </h2>
+          <div className="space-y-3">
+            {pendingChecks.map(renderCollectionCard)}
+            {pendingChecks.length === 0 && (
+              <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
+                No incoming trucks awaiting weight check right now.
               </div>
             )}
           </div>
-        ))}
+        </div>
+
+        {completedChecks.length > 0 && (
+          <div>
+            <h2 className="mb-3 text-[15px] font-medium text-[#171717]">
+              Checked &amp; accepted loads ({completedChecks.length})
+            </h2>
+            <div className="space-y-3">{completedChecks.map(renderCollectionCard)}</div>
+          </div>
+        )}
       </div>
     </PlantShell>
   );
@@ -834,16 +925,16 @@ export function PlantInventoryFinancePage({ mode }: { mode: 'inventory' | 'finan
   });
 
   return (
-    <PlantShell title={mode === 'inventory' ? 'Append-only feedstock inventory' : 'Plant financial records'}>
+    <PlantShell title={mode === 'inventory' ? 'Intake log' : 'Payments'}>
       {mode === 'inventory' ? (
         <div className="overflow-x-auto rounded-xl border border-black/[0.08] bg-white">
           <table className="w-full text-left text-[13px]">
             <thead className="border-b border-black/[0.08] bg-[#fafafa] text-[#737373]">
               <tr>
                 <th className="px-4 py-3 font-medium">Timestamp</th>
-                <th className="px-4 py-3 font-medium">Category</th>
-                <th className="px-4 py-3 font-medium">Weighbridge slip</th>
-                <th className="px-4 py-3 text-right font-medium">Accepted delta (kg)</th>
+                <th className="px-4 py-3 font-medium">Waste category</th>
+                <th className="px-4 py-3 font-medium">Weight slip #</th>
+                <th className="px-4 py-3 text-right font-medium">Accepted kg</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/[0.06]">
@@ -868,9 +959,9 @@ export function PlantInventoryFinancePage({ mode }: { mode: 'inventory' | 'finan
             <thead className="border-b border-black/[0.08] bg-[#fafafa] text-[#737373]">
               <tr>
                 <th className="px-4 py-3 font-medium">Transaction</th>
-                <th className="px-4 py-3 font-medium">Supplier</th>
+                <th className="px-4 py-3 font-medium">Waste provider</th>
                 <th className="px-4 py-3 text-right font-medium">Accepted kg</th>
-                <th className="px-4 py-3 text-right font-medium">Net payable (₹)</th>
+                <th className="px-4 py-3 text-right font-medium">Amount due (₹)</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Action</th>
               </tr>
@@ -884,7 +975,13 @@ export function PlantInventoryFinancePage({ mode }: { mode: 'inventory' | 'finan
                   <td className="px-4 py-3 text-right font-mono-tabular">
                     ₹{t.netSupplierAmountInr.toLocaleString('en-IN')}
                   </td>
-                  <td className="px-4 py-3 font-mono-tabular text-[12px]">{t.paymentStatus}</td>
+                  <td className="px-4 py-3 font-mono-tabular text-[12px]">
+                    {t.paymentStatus === 'SETTLED'
+                      ? 'Paid'
+                      : t.paymentStatus === 'PENDING'
+                        ? 'Pending payment'
+                        : t.paymentStatus}
+                  </td>
                   <td className="px-4 py-3">
                     {t.paymentStatus === 'PENDING' && (
                       <button
@@ -892,7 +989,7 @@ export function PlantInventoryFinancePage({ mode }: { mode: 'inventory' | 'finan
                         onClick={() => payMutation.mutate(t)}
                         className="rounded-lg bg-[#2f5d3a] px-3 py-1 text-[12px] font-medium text-white"
                       >
-                        Mark settled
+                        Mark paid
                       </button>
                     )}
                   </td>

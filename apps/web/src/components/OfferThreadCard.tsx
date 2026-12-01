@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
+import { SelectField } from './SelectField';
 
 export interface OfferSummary {
   id: string;
@@ -28,6 +29,27 @@ interface HistoryItem {
   initiatedByOrgName: string;
   createdAt: string;
 }
+
+const OFFER_PRICING_LABELS: Record<string, string> = {
+  PAID_SUPPLY: 'Paid per kg',
+  FREE_SUPPLY: 'Free pickup',
+  DISPOSAL_FEE: 'Processing fee',
+};
+
+const OFFER_COLLECTION_LABELS: Record<string, string> = {
+  PLANT_PICKUP: 'Buyer pickup',
+  SUPPLIER_DELIVERY: 'Drop-off at consumer',
+  THIRD_PARTY_LOGISTICS: 'Local transport',
+};
+
+const OFFER_STATUS_LABELS: Record<string, string> = {
+  PENDING: 'Waiting reply',
+  COUNTERED: 'Countered',
+  ACCEPTED: 'Confirmed',
+  REJECTED: 'Declined',
+  WITHDRAWN: 'Withdrawn',
+  EXPIRED: 'Expired',
+};
 
 export function OfferThreadCard({
   offer,
@@ -70,7 +92,7 @@ export function OfferThreadCard({
           transportPaidBy: 'PLANT',
           contractDurationDays: 30,
           quantityTolerancePct: 10,
-          qualityRequirements: 'Segregated organic feedstock per agreed criteria',
+          qualityRequirements: 'Segregated organic waste per agreed criteria',
           cancellationConditions: '48 hours prior notice',
           validHours: 72,
         }),
@@ -95,14 +117,15 @@ export function OfferThreadCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="font-mono-tabular text-[12px] text-[#737373]">
-            v{offer.version} · {offer.commercialModel} · {offer.collectionMethod ?? 'PLANT_PICKUP'}
+            Round {offer.version} · {OFFER_PRICING_LABELS[offer.commercialModel] ?? offer.commercialModel} ·{' '}
+            {OFFER_COLLECTION_LABELS[offer.collectionMethod ?? 'PLANT_PICKUP'] ?? offer.collectionMethod}
           </div>
           <div className="mt-1 text-[16px] font-medium text-[#171717]">
             {offer.listingTitle} — {counterpartyLabel}
           </div>
         </div>
         <span className="rounded border border-black/10 bg-[#fafafa] px-2.5 py-0.5 font-mono-tabular text-[12px]">
-          {offer.status}
+          {OFFER_STATUS_LABELS[offer.status] ?? offer.status}
         </span>
       </div>
 
@@ -137,14 +160,14 @@ export function OfferThreadCard({
                   onClick={() => action.mutate('accept')}
                   className="h-8 rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white"
                 >
-                  Accept &amp; confirm
+                  Confirm deal
                 </button>
                 <button
                   type="button"
                   onClick={() => setCounterOpen((v) => !v)}
                   className="h-8 rounded-lg border border-black/12 px-3 text-[12px] font-medium text-[#171717]"
                 >
-                  Counteroffer
+                  Suggest other rate
                 </button>
                 <button
                   type="button"
@@ -161,15 +184,14 @@ export function OfferThreadCard({
 
       {counterOpen && (
         <div className="mt-3 grid gap-2 border-t border-black/[0.06] pt-3 sm:grid-cols-4">
-          <select
+          <SelectField
             value={counterModel}
-            onChange={(e) => setCounterModel(e.target.value)}
-            className="h-9 rounded-lg border border-black/12 bg-white px-2 text-[13px]"
-          >
-            <option value="PAID_SUPPLY">PAID_SUPPLY</option>
-            <option value="FREE_SUPPLY">FREE_SUPPLY</option>
-            <option value="DISPOSAL_FEE">DISPOSAL_FEE</option>
-          </select>
+            onChange={setCounterModel}
+            options={[
+              { value: 'PAID_SUPPLY', label: 'Paid per kg' },
+              { value: 'FREE_SUPPLY', label: 'Free pickup' },
+            ]}
+          />
           <input
             type="number"
             value={counterQty}

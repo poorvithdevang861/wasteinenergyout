@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   computeFinancialSettlement,
   computeQuantityReconciliation,
+  estimateFeedstockEnergyYield,
   haversineDistanceKm,
 } from './calculations.js';
 
@@ -68,5 +69,14 @@ describe('haversineDistanceKm', () => {
     const dist = haversineDistanceKm(12.9719, 77.6412, 13.0285, 77.5197);
     expect(dist).toBeGreaterThan(10);
     expect(dist).toBeLessThan(20);
+  });
+});
+
+describe('estimateFeedstockEnergyYield', () => {
+  it('estimates biogas m3, CBG kg, and energy kWh for accepted food waste', () => {
+    const res = estimateFeedstockEnergyYield('food-waste', 900);
+    expect(res.estimatedBiogasM3).toBe(108);
+    expect(res.estimatedCbgKg).toBe(49.5);
+    expect(res.estimatedEnergyKwh).toBe(594);
   });
 });

@@ -2,59 +2,64 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
-  ClipboardCheck,
-  FileText,
+  CheckCircle2,
   Handshake,
-  HelpCircle,
   LayoutDashboard,
   MapPin,
   Package,
   Plus,
   ReceiptIndianRupee,
   Repeat,
-  Settings,
-  Share2,
   ShieldCheck,
   Truck,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AppShell, type NavGroup } from '../../components/AppShell';
+import {
+  type SupplierOverviewData,
+  SupplierSupplyInfographic,
+} from '../../components/FeedstockInfographics';
 import { OfferThreadCard, type OfferSummary } from '../../components/OfferThreadCard';
+import { ListingImageThumb, PhotoUploadControl } from '../../components/PhotoUploadControl';
 import { ReconciliationLedger } from '../../components/ReconciliationLedger';
+import { SelectField } from '../../components/SelectField';
 import { VerificationStrip } from '../../components/VerificationStrip';
 import { apiFetch } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 
 const SUPPLIER_NAV: NavGroup[] = [
   {
-    label: 'Workspace',
+    label: 'Supply flow',
     items: [
       { to: '/supplier', label: 'Overview', icon: LayoutDashboard, end: true },
-      { to: '/supplier/waste-profile', label: 'My Waste', icon: Package },
-      { to: '/supplier/listings', label: 'My Listings', icon: FileText },
-      { to: '/supplier/plants', label: 'Find Biogas Plants', icon: MapPin },
-    ],
-  },
-  {
-    label: 'Supply chain',
-    items: [
-      { to: '/supplier/offers', label: 'Offers', icon: Handshake },
-      { to: '/supplier/agreements', label: 'Agreements', icon: ClipboardCheck },
+      { to: '/supplier/listings', label: 'My Waste', icon: Package },
+      { to: '/supplier/plants', label: 'Find Biogas Consumers', icon: MapPin },
+      { to: '/supplier/offers', label: 'Deals', icon: Handshake },
       { to: '/supplier/collections', label: 'Collections', icon: Truck },
-      { to: '/supplier/transactions', label: 'Transactions', icon: ReceiptIndianRupee },
-    ],
-  },
-  {
-    label: 'Organization',
-    items: [
-      { to: '/supplier/verification', label: 'Trust & Verification', icon: ShieldCheck },
-      { to: '/supplier/referrals', label: 'Referrals', icon: Share2 },
-      { to: '/supplier/support', label: 'Support & Disputes', icon: HelpCircle },
-      { to: '/supplier/settings', label: 'Business Settings', icon: Settings },
+      { to: '/supplier/transactions', label: 'Payments', icon: ReceiptIndianRupee },
     ],
   },
 ];
+
+const PRICING_LABELS: Record<string, string> = {
+  OPEN_TO_NEGOTIATION: 'Open to discuss',
+  PAID_SUPPLY: 'Get paid per kg',
+  FREE_SUPPLY: 'Free pickup',
+  DISPOSAL_FEE: 'Disposal fee',
+};
+
+const COLLECTION_LABELS: Record<string, string> = {
+  PLANT_PICKUP: 'Buyer collects from my location',
+  SUPPLIER_DELIVERY: 'Self drop-off at plant',
+  THIRD_PARTY_LOGISTICS: 'Local transport arranged',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  ACTIVE: 'Live',
+  PAUSED: 'On hold',
+  CLOSED: 'Closed',
+};
 
 const BLR_LOCALITIES: Record<string, [number, number]> = {
   Indiranagar: [12.9719, 77.6412],
@@ -67,7 +72,13 @@ const BLR_LOCALITIES: Record<string, [number, number]> = {
   Doddaballapur: [13.2927, 77.5389],
 };
 
-function SupplierShell({ title, children }: { title: string; children: React.ReactNode }) {
+function SupplierShell({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <AppShell title={title} groups={SUPPLIER_NAV}>
       {children}
@@ -78,16 +89,7 @@ function SupplierShell({ title, children }: { title: string; children: React.Rea
 export function SupplierOverviewPage() {
   const { data: overview } = useQuery({
     queryKey: ['supplier-overview'],
-    queryFn: () =>
-      apiFetch<{
-        activeListings: number;
-        availableQuantityKg: number;
-        openOffers: number;
-        activeAgreements: number;
-        upcomingCollections: number;
-        recentlyAcceptedKg: number;
-        pendingSettlementInr: number;
-      }>('/supplier/overview'),
+    queryFn: () => apiFetch<SupplierOverviewData>('/supplier/overview'),
   });
 
   const { data: collections = [] } = useQuery({
@@ -114,19 +116,17 @@ export function SupplierOverviewPage() {
   const stats = [
     { label: 'Active listings', value: String(overview?.activeListings ?? 0), sub: 'Published batches' },
     {
-      label: 'Available feedstock',
+      label: 'Available waste',
       value: `${(overview?.availableQuantityKg ?? 0).toLocaleString('en-IN')} kg`,
-      sub: 'Open listing volume',
+      sub: 'Open waste volume',
     },
     { label: 'Open offers', value: String(overview?.openOffers ?? 0), sub: `${overview?.activeAgreements ?? 0} active agreements` },
     {
-      label: 'Accepted feedstock',
+      label: 'Accepted waste',
       value: `${(overview?.recentlyAcceptedKg ?? 0).toLocaleString('en-IN')} kg`,
       sub: `₹${(overview?.pendingSettlementInr ?? 0).toLocaleString('en-IN')} pending settlement`,
     },
   ];
-
-  const inspected = collections.filter((c) => c.status === 'INSPECTED').slice(0, 6);
 
   return (
     <SupplierShell title="Supplier overview">
@@ -143,7 +143,7 @@ export function SupplierOverviewPage() {
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2f5d3a] px-3.5 text-[13px] font-medium text-white transition-ui hover:bg-[#254b2e]"
           >
             <Plus className="h-4 w-4" strokeWidth={1.5} />
-            Add Waste Listing
+            Publish Organic Waste
           </Link>
           <Link
             to="/supplier/plants"
@@ -167,69 +167,41 @@ export function SupplierOverviewPage() {
         ))}
       </div>
 
-      {/* Primary chart + narrower upcoming list */}
-      <div className="mt-6 grid gap-4 lg:grid-cols-12">
-        <div className="rounded-xl border border-black/[0.08] bg-white p-5 lg:col-span-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-[15px] font-medium text-[#171717]">Collection weight reconciliation</h3>
-              <p className="text-[12px] text-[#737373]">Declared vs. accepted kilograms across recent inspected collections</p>
-            </div>
-            <span className="font-mono-tabular text-[12px] text-[#737373]">
-              {overview?.upcomingCollections ?? 0} upcoming pickups
-            </span>
-          </div>
-
-          {inspected.length === 0 ? (
-            <div className="mt-8 rounded-lg border border-dashed border-black/10 p-8 text-center text-[13px] text-[#737373]">
-              No inspected deliveries recorded yet. Schedule a pickup from an active agreement to see weight reconciliation.
-            </div>
-          ) : (
-            <div className="mt-5 space-y-4">
-              {inspected.map((c) => {
-                const pct = Math.min(100, Math.round(((c.acceptedKg ?? 0) / Math.max(c.declaredKg, 1)) * 100));
-                return (
-                  <div key={c.id}>
-                    <div className="flex items-center justify-between text-[13px]">
-                      <span className="font-medium text-[#171717]">
-                        <span className="font-mono-tabular text-[#737373] mr-2">{c.orderNumber}</span>
-                        {c.plantName}
-                      </span>
-                      <span className="font-mono-tabular text-[#525252]">
-                        {(c.acceptedKg ?? 0).toLocaleString('en-IN')} / {c.declaredKg.toLocaleString('en-IN')} kg ({pct}%)
-                      </span>
-                    </div>
-                    <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded bg-black/[0.06]">
-                      <div className="h-full bg-[#2f5d3a]" style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+      {/* Infographic: Waste Supplied Pipeline, Chart, and Category Breakdown */}
+      {overview && (
+        <div className="mt-6">
+          <SupplierSupplyInfographic data={overview} />
         </div>
+      )}
 
-        <div className="rounded-xl border border-black/[0.08] bg-white p-5 lg:col-span-4">
+      {/* Recent collections */}
+      <div className="mt-6 rounded-xl border border-black/[0.08] bg-white p-5">
+        <div className="flex items-center justify-between">
           <h3 className="text-[15px] font-medium text-[#171717]">Recent collections</h3>
-          <div className="mt-4 divide-y divide-black/[0.06]">
-            {collections.slice(0, 5).map((c) => (
-              <div key={c.id} className="py-3 first:pt-0 last:pb-0">
-                <div className="flex items-center justify-between">
+          <span className="font-mono-tabular text-[12px] text-[#737373]">
+            {overview?.upcomingCollections ?? 0} upcoming pickups
+          </span>
+        </div>
+        <div className="mt-4 divide-y divide-black/[0.06]">
+          {collections.slice(0, 5).map((c) => (
+            <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+              <div>
+                <div className="flex items-center gap-2">
                   <span className="font-mono-tabular text-[12px] text-[#737373]">{c.orderNumber}</span>
-                  <span className="rounded border border-black/10 bg-[#fafafa] px-1.5 py-0.5 font-mono-tabular text-[11px] text-[#525252]">
-                    {c.status}
-                  </span>
+                  <span className="text-[13px] font-medium text-[#171717]">{c.plantName}</span>
                 </div>
-                <div className="mt-1 text-[13px] font-medium text-[#171717]">{c.plantName}</div>
                 <div className="mt-0.5 font-mono-tabular text-[12px] text-[#737373]">
                   {c.declaredKg.toLocaleString('en-IN')} kg declared · {c.categoryName}
                 </div>
               </div>
-            ))}
-            {collections.length === 0 && (
-              <div className="py-6 text-[13px] text-[#737373]">No collection orders yet.</div>
-            )}
-          </div>
+              <span className="rounded border border-black/10 bg-[#fafafa] px-2 py-0.5 font-mono-tabular text-[11px] text-[#525252]">
+                {c.status}
+              </span>
+            </div>
+          ))}
+          {collections.length === 0 && (
+            <div className="py-6 text-[13px] text-[#737373]">No collection orders yet.</div>
+          )}
         </div>
       </div>
     </SupplierShell>
@@ -307,20 +279,12 @@ export function SupplierWasteProfilePage() {
           }}
           className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
-          <div>
-            <label className="block text-[12px] font-medium text-[#525252]">Waste category</label>
-            <select
-              value={form.categoryId || categories[0]?.id || ''}
-              onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-              className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            label="Waste category"
+            value={form.categoryId || categories[0]?.id || ''}
+            onChange={(val) => setForm({ ...form, categoryId: val })}
+            options={categories.map((c) => ({ value: c.id, label: c.name }))}
+          />
           <div>
             <label className="block text-[12px] font-medium text-[#525252]">Typical quantity (kg)</label>
             <input
@@ -331,33 +295,23 @@ export function SupplierWasteProfilePage() {
               className="mt-1 h-9 w-full rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
             />
           </div>
-          <div>
-            <label className="block text-[12px] font-medium text-[#525252]">Frequency</label>
-            <select
-              value={form.frequency}
-              onChange={(e) => setForm({ ...form, frequency: e.target.value })}
-              className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
-            >
-              <option value="DAILY">Daily</option>
-              <option value="TWICE_WEEKLY">Twice weekly</option>
-              <option value="WEEKLY">Weekly</option>
-              <option value="MONTHLY">Monthly</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-[12px] font-medium text-[#525252]">Locality (Bangalore)</label>
-            <select
-              value={form.locality}
-              onChange={(e) => setForm({ ...form, locality: e.target.value })}
-              className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
-            >
-              {Object.keys(BLR_LOCALITIES).map((loc) => (
-                <option key={loc} value={loc}>
-                  {loc}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            label="Frequency"
+            value={form.frequency}
+            onChange={(val) => setForm({ ...form, frequency: val })}
+            options={[
+              { value: 'DAILY', label: 'Daily' },
+              { value: 'TWICE_WEEKLY', label: 'Twice weekly' },
+              { value: 'WEEKLY', label: 'Weekly' },
+              { value: 'MONTHLY', label: 'Monthly' },
+            ]}
+          />
+          <SelectField
+            label="Locality (Bangalore)"
+            value={form.locality}
+            onChange={(val) => setForm({ ...form, locality: val })}
+            options={Object.keys(BLR_LOCALITIES).map((loc) => ({ value: loc, label: loc }))}
+          />
           <div>
             <label className="block text-[12px] font-medium text-[#525252]">Storage conditions</label>
             <input
@@ -476,14 +430,24 @@ export function SupplierListingsPage() {
     city: 'Bangalore',
   });
 
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+  const [publishNotice, setPublishNotice] = useState<string | null>(null);
+  const [uploadingListingId, setUploadingListingId] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const effectiveCategoryId = form.categoryId || categories[0]?.id || '';
+
   const createMutation = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
+      if (!effectiveCategoryId) {
+        throw new Error('Waste categories are still loading. Please try again.');
+      }
       const coords = BLR_LOCALITIES[form.locality] ?? [12.9719, 77.6412];
-      return apiFetch('/supplier/listings', {
+      const created = await apiFetch<{ id: string; title: string }>('/supplier/listings', {
         method: 'POST',
         body: JSON.stringify({
           ...form,
-          categoryId: form.categoryId || categories[0]?.id,
+          categoryId: effectiveCategoryId,
           quantityKg: Number(form.quantityKg),
           expectedPricePerKgInr: form.expectedPricePerKgInr
             ? Number(form.expectedPricePerKgInr)
@@ -492,10 +456,22 @@ export function SupplierListingsPage() {
           longitude: coords[1],
         }),
       });
+      if (pendingPhoto && created?.id) {
+        const fd = new FormData();
+        fd.append('file', pendingPhoto);
+        await apiFetch(`/supplier/listings/${created.id}/images`, { method: 'POST', body: fd });
+      }
+      return created;
     },
-    onSuccess: () => {
+    onSuccess: (created) => {
       setForm((f) => ({ ...f, title: '' }));
+      setPendingPhoto(null);
+      setPublishNotice(`Published "${created.title}".`);
       qc.invalidateQueries({ queryKey: ['supplier-listings'] });
+      qc.invalidateQueries({ queryKey: ['supplier-overview'] });
+    },
+    onError: () => {
+      setPublishNotice(null);
     },
   });
 
@@ -509,19 +485,41 @@ export function SupplierListingsPage() {
   });
 
   const uploadImage = async (listingId: string, file: File) => {
-    const fd = new FormData();
-    fd.append('file', file);
-    await apiFetch(`/supplier/listings/${listingId}/images`, { method: 'POST', body: fd });
-    qc.invalidateQueries({ queryKey: ['supplier-listings'] });
+    setUploadError(null);
+    setUploadingListingId(listingId);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      await apiFetch(`/supplier/listings/${listingId}/images`, { method: 'POST', body: fd });
+      qc.invalidateQueries({ queryKey: ['supplier-listings'] });
+    } catch (err) {
+      setUploadError((err as Error).message);
+    } finally {
+      setUploadingListingId(null);
+    }
   };
 
   return (
-    <SupplierShell title="My waste listings">
+    <SupplierShell title="My waste">
       <div className="rounded-xl border border-black/[0.08] bg-white p-5">
-        <h2 className="text-[16px] font-medium text-[#171717]">Publish available feedstock</h2>
+        <h2 className="text-[16px] font-medium text-[#171717]">Publish available organic waste</h2>
+
+        {createMutation.isError && (
+          <div className="mt-3 rounded-lg border border-[#dc2626]/25 bg-[#fef2f2] p-3 text-[13px] text-[#dc2626]">
+            {(createMutation.error as Error).message}
+          </div>
+        )}
+
+        {publishNotice && (
+          <div className="mt-3 rounded-lg border border-[#15803d]/25 bg-[#edf7f0] p-3 text-[13px] text-[#15803d]">
+            {publishNotice}
+          </div>
+        )}
+
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            setPublishNotice(null);
             createMutation.mutate();
           }}
           className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
@@ -530,95 +528,93 @@ export function SupplierListingsPage() {
             <label className="block text-[12px] font-medium text-[#525252]">Listing title</label>
             <input
               required
+              minLength={4}
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder="e.g. Daily Segregated Hotel Kitchen Waste — Indiranagar"
               className="mt-1 h-9 w-full rounded-lg border border-black/12 px-3 text-[13px]"
             />
           </div>
-          <div>
-            <label className="block text-[12px] font-medium text-[#525252]">Feedstock category</label>
-            <select
-              value={form.categoryId || categories[0]?.id || ''}
-              onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-              className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            label="Waste category"
+            value={effectiveCategoryId}
+            onChange={(val) => setForm({ ...form, categoryId: val })}
+            options={categories.map((c) => ({ value: c.id, label: c.name }))}
+            placeholder="Loading waste categories..."
+          />
           <div>
             <label className="block text-[12px] font-medium text-[#525252]">Quantity available (kg)</label>
             <input
               type="number"
+              min="1"
               required
               value={form.quantityKg}
               onChange={(e) => setForm({ ...form, quantityKg: e.target.value })}
               className="mt-1 h-9 w-full rounded-lg border border-black/12 px-3 font-mono-tabular text-[13px]"
             />
           </div>
-          <div>
-            <label className="block text-[12px] font-medium text-[#525252]">Commercial preference</label>
-            <select
-              value={form.commercialPreference}
-              onChange={(e) => setForm({ ...form, commercialPreference: e.target.value })}
-              className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
-            >
-              <option value="OPEN_TO_NEGOTIATION">Open to negotiation</option>
-              <option value="PAID_SUPPLY">Paid supply (plant pays supplier)</option>
-              <option value="FREE_SUPPLY">Free supply</option>
-              <option value="DISPOSAL_FEE">Disposal fee (supplier pays plant)</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-[12px] font-medium text-[#525252]">Collection preference</label>
-            <select
-              value={form.collectionPreference}
-              onChange={(e) => setForm({ ...form, collectionPreference: e.target.value })}
-              className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
-            >
-              <option value="PLANT_PICKUP">Plant pickup</option>
-              <option value="SUPPLIER_DELIVERY">Supplier delivery</option>
-              <option value="THIRD_PARTY_LOGISTICS">Third-party logistics</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-[12px] font-medium text-[#525252]">Locality</label>
-            <select
-              value={form.locality}
-              onChange={(e) => setForm({ ...form, locality: e.target.value })}
-              className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
-            >
-              {Object.keys(BLR_LOCALITIES).map((loc) => (
-                <option key={loc} value={loc}>
-                  {loc}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
+          <SelectField
+            label="Pricing preference"
+            value={form.commercialPreference}
+            onChange={(val) => setForm({ ...form, commercialPreference: val })}
+            options={[
+              { value: 'OPEN_TO_NEGOTIATION', label: 'Open to discuss' },
+              { value: 'PAID_SUPPLY', label: 'Get paid per kg' },
+              { value: 'FREE_SUPPLY', label: 'Free pickup' },
+            ]}
+          />
+          <SelectField
+            label="Collecting"
+            value={form.collectionPreference}
+            onChange={(val) => setForm({ ...form, collectionPreference: val })}
+            options={[
+              { value: 'PLANT_PICKUP', label: 'Buyer collects from my location' },
+              { value: 'SUPPLIER_DELIVERY', label: 'I will drop off at consumer plant' },
+              { value: 'THIRD_PARTY_LOGISTICS', label: 'Arrange local transport' },
+            ]}
+          />
+          <SelectField
+            label="Choose locality"
+            value={form.locality}
+            onChange={(val) => setForm({ ...form, locality: val })}
+            options={Object.keys(BLR_LOCALITIES).map((loc) => ({ value: loc, label: loc }))}
+          />
+          <div className="sm:col-span-2">
             <label className="block text-[12px] font-medium text-[#525252]">Source description</label>
             <input
               required
+              minLength={5}
               value={form.sourceDescription}
               onChange={(e) => setForm({ ...form, sourceDescription: e.target.value })}
               className="mt-1 h-9 w-full rounded-lg border border-black/12 px-3 text-[13px]"
             />
           </div>
+          <div className="sm:col-span-2">
+            <PhotoUploadControl
+              variant="dropzone"
+              label="Attach waste batch photo (optional)"
+              selectedFile={pendingPhoto}
+              onSelectFile={(f) => setPendingPhoto(f)}
+              onClearFile={() => setPendingPhoto(null)}
+            />
+          </div>
           <div className="flex items-end">
             <button
               type="submit"
-              disabled={createMutation.isPending}
-              className="h-9 rounded-lg bg-[#2f5d3a] px-4 text-[13px] font-medium text-white hover:bg-[#254b2e]"
+              disabled={createMutation.isPending || !effectiveCategoryId}
+              className="h-9 w-full rounded-lg bg-[#2f5d3a] px-4 text-[13px] font-medium text-white transition-ui hover:bg-[#254b2e] disabled:opacity-60 sm:w-auto"
             >
               {createMutation.isPending ? 'Publishing...' : 'Publish listing'}
             </button>
           </div>
         </form>
       </div>
+
+      {uploadError && (
+        <div className="mt-4 rounded-lg border border-[#dc2626]/25 bg-[#fef2f2] p-3 text-[13px] text-[#dc2626]">
+          {uploadError}
+        </div>
+      )}
 
       <div className="mt-6 space-y-3">
         {listings.map((l) => (
@@ -634,45 +630,60 @@ export function SupplierListingsPage() {
                 <span className="rounded border border-black/10 bg-[#fafafa] px-2 py-0.5 font-mono-tabular text-[12px] text-[#171717]">
                   {l.quantityKg.toLocaleString('en-IN')} kg
                 </span>
-                <span className="rounded border border-black/10 bg-[#edf4ef] px-2 py-0.5 font-mono-tabular text-[11px] text-[#1e4027]">
-                  {l.status}
+                <span
+                  className={`rounded border px-2 py-0.5 font-mono-tabular text-[11px] ${l.status === 'ACTIVE'
+                    ? 'border-black/10 bg-[#edf4ef] text-[#1e4027]'
+                    : 'border-black/10 bg-[#fafafa] text-[#525252]'
+                    }`}
+                >
+                  {STATUS_LABELS[l.status] ?? l.status}
                 </span>
               </div>
             </div>
 
+            {l.images.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {l.images.map((img) => (
+                  <ListingImageThumb key={img.id} imageId={img.id} filename={img.filename} />
+                ))}
+              </div>
+            )}
+
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-3 text-[13px]">
               <div className="flex flex-wrap items-center gap-3 text-[#525252]">
-                <span>{l.commercialPreference.replaceAll('_', ' ')}</span>
+                <span>{PRICING_LABELS[l.commercialPreference] ?? l.commercialPreference}</span>
                 <span>·</span>
-                <span>{l.collectionPreference.replaceAll('_', ' ')}</span>
-                <span>·</span>
-                <label className="cursor-pointer text-[#2f5d3a] hover:underline">
-                  Upload photo ({l.images.length})
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) void uploadImage(l.id, f);
-                    }}
-                  />
-                </label>
+                <span>{COLLECTION_LABELS[l.collectionPreference] ?? l.collectionPreference}</span>
+                <PhotoUploadControl
+                  variant="compact"
+                  label="Add photo"
+                  count={l.images.length}
+                  uploading={uploadingListingId === l.id}
+                  onSelectFile={(f) => void uploadImage(l.id, f)}
+                />
               </div>
               <div className="flex items-center gap-2">
                 <Link
                   to={`/supplier/plants?listingId=${l.id}`}
                   className="rounded-lg bg-[#2f5d3a] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#254b2e]"
                 >
-                  Match plants
+                  Find Biogas Consumers
                 </Link>
-                {l.status === 'ACTIVE' && (
+                {l.status === 'ACTIVE' ? (
                   <button
                     type="button"
-                    onClick={() => statusMutation.mutate({ id: l.id, status: 'PAUSED' })}
+                    onClick={() => statusMutation.mutate({ id: l.id, status: 'CLOSED' })}
                     className="rounded-lg border border-black/10 px-3 py-1.5 text-[12px] text-[#525252] hover:bg-[#f4f4f5]"
                   >
-                    Pause
+                    Mark closed
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => statusMutation.mutate({ id: l.id, status: 'ACTIVE' })}
+                    className="rounded-lg border border-black/10 px-3 py-1.5 text-[12px] text-[#2f5d3a] hover:bg-[#edf4ef]"
+                  >
+                    Republish
                   </button>
                 )}
               </div>
@@ -686,24 +697,42 @@ export function SupplierListingsPage() {
 
 export function SupplierDiscoverPlantsPage() {
   const qc = useQueryClient();
+  const [searchParams] = useSearchParams();
   const { data: listings = [] } = useQuery({
     queryKey: ['supplier-listings'],
-    queryFn: () => apiFetch<Array<{ id: string; title: string; quantityKg: number }>>('/supplier/listings'),
+    queryFn: () =>
+      apiFetch<Array<{ id: string; title: string; quantityKg: number; status: string }>>(
+        '/supplier/listings',
+      ),
   });
-  const [selectedListingId, setSelectedListingId] = useState('');
-  const activeListingId = selectedListingId || listings[0]?.id || '';
-  const [maxDistance, setMaxDistance] = useState('');
+  const [selectedListingId, setSelectedListingId] = useState(
+    () => searchParams.get('listingId') ?? '',
+  );
+  const activeListingId =
+    selectedListingId || listings.find((l) => l.status === 'ACTIVE')?.id || listings[0]?.id || '';
+  const [selectedLocality, setSelectedLocality] = useState('');
   const [offerPlantId, setOfferPlantId] = useState<string | null>(null);
-  const [offerModel, setOfferModel] = useState<'PAID_SUPPLY' | 'FREE_SUPPLY' | 'DISPOSAL_FEE'>('PAID_SUPPLY');
+  const [offerModel, setOfferModel] = useState<'PAID_SUPPLY' | 'FREE_SUPPLY'>('PAID_SUPPLY');
   const [offerPrice, setOfferPrice] = useState('1.5');
   const [offerQty, setOfferQty] = useState('300');
   const [offerSuccess, setOfferSuccess] = useState<string | null>(null);
 
+  const localityCoords = selectedLocality ? BLR_LOCALITIES[selectedLocality] : undefined;
+
   const { data: matchResult, isLoading } = useQuery({
-    queryKey: ['discover-plants', activeListingId, maxDistance],
+    queryKey: ['discover-plants', activeListingId, selectedLocality],
     enabled: Boolean(activeListingId),
-    queryFn: () =>
-      apiFetch<{
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (selectedLocality) {
+        params.set('locality', selectedLocality);
+        if (localityCoords) {
+          params.set('lat', String(localityCoords[0]));
+          params.set('lng', String(localityCoords[1]));
+        }
+      }
+      const qs = params.toString();
+      return apiFetch<{
         matches: Array<{
           plantProfileId: string;
           plantName: string;
@@ -713,7 +742,6 @@ export function SupplierDiscoverPlantsPage() {
           verificationStatus: string;
           badges: Array<{ badge: string; explanation: string }>;
           distanceKm: number;
-          score: number;
           reasons: string[];
           matchingRequirements: Array<{
             id: string;
@@ -723,7 +751,8 @@ export function SupplierDiscoverPlantsPage() {
           }>;
         }>;
         noMatchFallback: boolean;
-      }>(`/discover/plants/${activeListingId}${maxDistance ? `?maxDistanceKm=${maxDistance}` : ''}`),
+      }>(`/discover/plants/${activeListingId}${qs ? `?${qs}` : ''}`);
+    },
   });
 
   const sendOffer = useMutation({
@@ -742,75 +771,93 @@ export function SupplierDiscoverPlantsPage() {
           transportPaidBy: 'PLANT',
           contractDurationDays: 30,
           quantityTolerancePct: 10,
-          qualityRequirements: 'Segregated organic feedstock per plant criteria',
+          qualityRequirements: 'Segregated organic waste per plant criteria',
           cancellationConditions: '48 hours prior notice',
           validHours: 72,
         }),
       }),
     onSuccess: () => {
       setOfferPlantId(null);
-      setOfferSuccess('Offer sent to plant. Track response under Offers.');
+      setOfferSuccess('Request sent. Track or confirm your deal in Step 3.');
       qc.invalidateQueries({ queryKey: ['offers'] });
     },
   });
 
   return (
-    <SupplierShell title="Find biogas plants">
+    <SupplierShell title="Find biogas consumers">
       <div className="flex flex-wrap items-end gap-4 rounded-xl border border-black/[0.08] bg-white p-5">
         <div className="min-w-[240px] flex-1">
-          <label className="block text-[12px] font-medium text-[#525252]">Match against listing</label>
-          <select
+          <SelectField
+            label="Your waste batch"
             value={activeListingId}
-            onChange={(e) => setSelectedListingId(e.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
-          >
-            {listings.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.title} ({l.quantityKg} kg)
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedListingId}
+            options={listings.map((l) => ({
+              value: l.id,
+              label: `${l.title} (${l.quantityKg} kg)`,
+            }))}
+            placeholder="Select a published waste batch"
+          />
         </div>
-        <div className="w-48">
-          <label className="block text-[12px] font-medium text-[#525252]">Max distance (km)</label>
-          <input
-            type="number"
-            placeholder="All within radius"
-            value={maxDistance}
-            onChange={(e) => setMaxDistance(e.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-black/12 px-3 font-mono-tabular text-[13px]"
+        <div className="min-w-[220px] flex-1 sm:max-w-xs">
+          <SelectField
+            label="Choose locality"
+            value={selectedLocality}
+            onChange={setSelectedLocality}
+            options={[
+              { value: '', label: 'All Bangalore areas' },
+              ...Object.keys(BLR_LOCALITIES).map((loc) => ({ value: loc, label: loc })),
+            ]}
           />
         </div>
       </div>
 
       {offerSuccess && (
-        <div className="mt-4 rounded-lg border border-[#15803d]/25 bg-[#edf7f0] p-3 text-[13px] text-[#15803d]">
-          {offerSuccess}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#15803d]/25 bg-[#edf7f0] p-3 text-[13px] text-[#15803d]">
+          <span>{offerSuccess}</span>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/supplier/offers"
+              className="rounded-md bg-[#2f5d3a] px-2.5 py-1 text-[12px] font-medium text-white hover:bg-[#254b2e]"
+            >
+              Next: Open Deals
+            </Link>
+            <Link
+              to="/supplier/collections"
+              className="rounded-md border border-[#15803d]/25 bg-white px-2.5 py-1 text-[12px] font-medium text-[#1e4027] hover:bg-[#fafafa]"
+            >
+              Schedule in Collections
+            </Link>
+          </div>
         </div>
       )}
 
       {!activeListingId && (
         <div className="mt-6 rounded-xl border border-black/[0.08] bg-white p-8 text-center text-[14px] text-[#525252]">
-          Publish a waste listing first to view compatible verified biogas plants.
+          Publish a waste batch first to view compatible biogas consumers in Bangalore.
         </div>
       )}
 
       {activeListingId && isLoading && (
-        <div className="mt-6 text-[13px] text-[#737373]">Matching against verified plants...</div>
+        <div className="mt-6 text-[13px] text-[#737373]">Finding verified biogas consumers...</div>
       )}
 
       {matchResult?.noMatchFallback && (
         <div className="mt-6 rounded-xl border border-[#b45309]/25 bg-[#fef6e7] p-6">
-          <h3 className="text-[16px] font-medium text-[#171717]">No matching plant requirements right now</h3>
+          <h3 className="text-[16px] font-medium text-[#171717]">No matching biogas consumers in this selection</h3>
           <p className="mt-1 text-[13px] text-[#525252]">
-            No active verified plant currently matches this category, batch size, and radius. Request an assisted matching callback from our Bangalore desk.
+            {selectedLocality
+              ? `No verified consumer accepting this waste category was found serving ${selectedLocality}.`
+              : 'No active verified consumer currently matches this waste category and batch size.'}
           </p>
-          <Link
-            to="/contact"
-            className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#171717] px-4 text-[13px] font-medium text-white"
-          >
-            Request Assisted Matching Callback
-          </Link>
+          {selectedLocality && (
+            <button
+              type="button"
+              onClick={() => setSelectedLocality('')}
+              className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#171717] px-4 text-[13px] font-medium text-white"
+            >
+              Show all Bangalore areas
+            </button>
+          )}
         </div>
       )}
 
@@ -825,8 +872,8 @@ export function SupplierDiscoverPlantsPage() {
                 <h3 className="mt-1 text-[17px] font-medium text-[#171717]">{m.plantName}</h3>
               </div>
               <div className="text-right">
-                <div className="font-mono-tabular text-[13px] font-medium text-[#2f5d3a]">
-                  Match score {m.score}
+                <div className="rounded-md border border-[#2f5d3a]/20 bg-[#edf4ef] px-2.5 py-1 text-[12px] font-medium text-[#1e4027]">
+                  {selectedLocality ? `Serves ${selectedLocality}` : `Based in ${m.locality}`}
                 </div>
               </div>
             </div>
@@ -836,7 +883,7 @@ export function SupplierDiscoverPlantsPage() {
             </div>
 
             <div className="mt-4 rounded-lg bg-[#fafafa] p-3">
-              <div className="text-[12px] font-medium text-[#525252]">Why recommended</div>
+              <div className="text-[12px] font-medium text-[#525252]">Why this consumer fits</div>
               <ul className="mt-1.5 space-y-1 text-[13px] text-[#171717]">
                 {m.reasons.map((r) => (
                   <li key={r}>· {r}</li>
@@ -846,15 +893,14 @@ export function SupplierDiscoverPlantsPage() {
 
             {offerPlantId === m.plantProfileId ? (
               <div className="mt-4 grid gap-3 rounded-lg border border-black/10 p-4 sm:grid-cols-4">
-                <select
+                <SelectField
                   value={offerModel}
-                  onChange={(e) => setOfferModel(e.target.value as 'PAID_SUPPLY')}
-                  className="h-9 rounded-lg border border-black/12 bg-white px-2 text-[13px]"
-                >
-                  <option value="PAID_SUPPLY">PAID_SUPPLY</option>
-                  <option value="FREE_SUPPLY">FREE_SUPPLY</option>
-                  <option value="DISPOSAL_FEE">DISPOSAL_FEE</option>
-                </select>
+                  onChange={(val) => setOfferModel(val as 'PAID_SUPPLY' | 'FREE_SUPPLY')}
+                  options={[
+                    { value: 'PAID_SUPPLY', label: 'Get paid per kg' },
+                    { value: 'FREE_SUPPLY', label: 'Free pickup' },
+                  ]}
+                />
                 <input
                   type="number"
                   step="0.1"
@@ -906,35 +952,12 @@ export function SupplierDiscoverPlantsPage() {
 }
 
 export function SupplierOffersPage() {
+  const qc = useQueryClient();
   const { user } = useAuth();
   const { data: offers = [] } = useQuery({
     queryKey: ['offers'],
     queryFn: () => apiFetch<OfferSummary[]>('/offers'),
   });
-
-  return (
-    <SupplierShell title="Offers & negotiation">
-      <div className="space-y-3">
-        {offers.map((o) => (
-          <OfferThreadCard
-            key={o.id}
-            offer={o}
-            currentOrgId={user?.organizationId}
-            counterpartyLabel={o.plantName ?? ''}
-          />
-        ))}
-        {offers.length === 0 && (
-          <div className="rounded-xl border border-black/[0.08] bg-white p-8 text-center text-[13px] text-[#737373]">
-            No offers yet. Match a waste listing to a biogas plant to initiate an offer.
-          </div>
-        )}
-      </div>
-    </SupplierShell>
-  );
-}
-
-export function SupplierAgreementsPage() {
-  const qc = useQueryClient();
   const { data: contracts = [] } = useQuery({
     queryKey: ['contracts'],
     queryFn: () =>
@@ -955,26 +978,22 @@ export function SupplierAgreementsPage() {
       >('/contracts'),
   });
 
-  const [schedulingId, setSchedulingId] = useState<string | null>(null);
-  const [schedDate, setSchedDate] = useState(new Date(Date.now() + 86400000).toISOString().slice(0, 16));
-  const [schedKg, setSchedKg] = useState('500');
-
-  const scheduleMutation = useMutation({
-    mutationFn: (c: { id: string; collectionMethod: string; plantName: string }) =>
-      apiFetch('/collections', {
-        method: 'POST',
-        body: JSON.stringify({
-          contractId: c.id,
-          scheduledDate: new Date(schedDate).toISOString(),
-          declaredKg: Number(schedKg),
-          collectionMethod: c.collectionMethod,
-          assignedPartyName: `${c.plantName} Scheduled Fleet`,
-        }),
-      }),
-    onSuccess: () => {
-      setSchedulingId(null);
-      qc.invalidateQueries({ queryKey: ['collections'] });
-    },
+  const { data: collections = [] } = useQuery({
+    queryKey: ['collections'],
+    queryFn: () =>
+      apiFetch<
+        Array<{
+          id: string;
+          orderNumber: string;
+          contractId: string;
+          contractNumber: string;
+          scheduledDate: string;
+          declaredKg: number;
+          pickupKg: number | null;
+          acceptedKg: number | null;
+          status: string;
+        }>
+      >('/collections'),
   });
 
   const repeatMutation = useMutation({
@@ -982,88 +1001,177 @@ export function SupplierAgreementsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['offers'] }),
   });
 
-  return (
-    <SupplierShell title="Supply agreements">
-      <div className="space-y-4">
-        {contracts.map((c) => (
-          <div key={c.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="font-mono-tabular text-[12px] text-[#737373]">
-                  {c.contractNumber} · {c.categoryName} · {c.frequency}
-                </div>
-                <div className="mt-1 text-[16px] font-medium text-[#171717]">{c.plantName}</div>
-                <p className="mt-1 text-[13px] text-[#525252]">{c.qualityRequirements}</p>
-              </div>
-              <div className="text-right font-mono-tabular">
-                <div className="text-[14px] font-medium text-[#171717]">
-                  {c.quantityKg.toLocaleString('en-IN')} kg · ₹{c.pricePerKgInr}/kg
-                </div>
-                <div className="text-[12px] text-[#2f5d3a]">{c.commercialModel}</div>
-              </div>
-            </div>
+  const pendingOffers = offers.filter((o) => o.status === 'PENDING' || o.status === 'COUNTERED');
+  const otherOffers = offers.filter((o) => o.status !== 'PENDING' && o.status !== 'COUNTERED');
 
-            {schedulingId === c.id ? (
-              <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-black/[0.06] pt-4">
-                <input
-                  type="datetime-local"
-                  value={schedDate}
-                  onChange={(e) => setSchedDate(e.target.value)}
-                  className="h-9 rounded-lg border border-black/12 px-2.5 text-[13px]"
-                />
-                <input
-                  type="number"
-                  value={schedKg}
-                  onChange={(e) => setSchedKg(e.target.value)}
-                  placeholder="Declared kg"
-                  className="h-9 w-32 rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
-                />
-                <button
-                  type="button"
-                  onClick={() => scheduleMutation.mutate(c)}
-                  className="h-9 rounded-lg bg-[#2f5d3a] px-4 text-[13px] font-medium text-white"
-                >
-                  Confirm pickup slot
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSchedulingId(null)}
-                  className="h-9 rounded-lg border border-black/10 px-3 text-[13px]"
-                >
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-black/[0.06] pt-3">
-                <button
-                  type="button"
-                  onClick={() => repeatMutation.mutate(c.id)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-black/10 px-3 text-[12px] text-[#525252] hover:text-[#171717]"
-                >
-                  <Repeat className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Repeat supply
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSchedKg(String(c.quantityKg));
-                    setSchedulingId(c.id);
-                  }}
-                  className="h-8 rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white"
-                >
-                  Schedule collection
-                </button>
+  const collectionsByContract = new Map<string, (typeof collections)[number]>();
+  for (const col of collections) {
+    const key = col.contractId || col.contractNumber;
+    if (!collectionsByContract.has(key)) {
+      collectionsByContract.set(key, col);
+    }
+  }
+
+  return (
+    <SupplierShell title="Deals & requests">
+      <div className="space-y-6">
+        <div>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-[15px] font-medium text-[#171717]">
+              Open requests ({pendingOffers.length})
+            </h2>
+            <Link
+              to="/supplier/plants"
+              className="text-[12px] font-medium text-[#2f5d3a] hover:underline"
+            >
+              Find more consumers
+            </Link>
+          </div>
+          <div className="space-y-3">
+            {pendingOffers.map((o) => (
+              <OfferThreadCard
+                key={o.id}
+                offer={o}
+                currentOrgId={user?.organizationId}
+                counterpartyLabel={o.plantName ?? ''}
+              />
+            ))}
+            {pendingOffers.length === 0 && (
+              <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
+                No pending price requests. Pick a biogas consumer to send a request.
               </div>
             )}
           </div>
-        ))}
+        </div>
+
+        <div>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-[15px] font-medium text-[#171717]">
+              Confirmed deals ({contracts.length})
+            </h2>
+            <Link
+              to="/supplier/collections"
+              className="text-[12px] font-medium text-[#2f5d3a] hover:underline"
+            >
+              Go to Collections
+            </Link>
+          </div>
+          <div className="space-y-3">
+            {contracts.map((c) => {
+              const bookedCol =
+                collectionsByContract.get(c.id) ?? collectionsByContract.get(c.contractNumber);
+              return (
+                <div key={c.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="font-mono-tabular text-[12px] text-[#737373]">
+                        {c.contractNumber} · {c.categoryName} · {COLLECTION_LABELS[c.collectionMethod] ?? c.collectionMethod}
+                      </div>
+                      <div className="mt-1 text-[16px] font-medium text-[#171717]">{c.plantName}</div>
+                      <p className="mt-1 text-[12px] text-[#525252]">{c.qualityRequirements}</p>
+                    </div>
+                    <div className="text-right font-mono-tabular">
+                      <div className="text-[14px] font-medium text-[#171717]">
+                        {c.quantityKg.toLocaleString('en-IN')} kg · ₹{c.pricePerKgInr}/kg
+                      </div>
+                      <div className="text-[12px] text-[#2f5d3a]">
+                        {PRICING_LABELS[c.commercialModel] ?? c.commercialModel}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-3">
+                    <div>
+                      {bookedCol ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#2f5d3a]/25 bg-[#edf4ef] px-2.5 py-1 font-mono-tabular text-[12px] font-medium text-[#1e4027]">
+                          <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          {COLLECTION_STATUS_LABELS[bookedCol.status] ?? bookedCol.status} ·{' '}
+                          {new Date(bookedCol.scheduledDate).toLocaleDateString('en-IN')} ·{' '}
+                          {(bookedCol.acceptedKg ?? bookedCol.pickupKg ?? bookedCol.declaredKg).toLocaleString('en-IN')} kg
+                        </span>
+                      ) : (
+                        <span className="text-[12px] text-[#737373]">
+                          Deal confirmed — no pickup booked yet
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => repeatMutation.mutate(c.id)}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-black/10 px-3 text-[12px] text-[#525252] hover:text-[#171717]"
+                      >
+                        <Repeat className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        Repeat deal
+                      </button>
+                      {bookedCol ? (
+                        <Link
+                          to="/supplier/collections"
+                          className="inline-flex h-8 items-center rounded-lg border border-[#2f5d3a]/30 bg-[#edf4ef] px-3 text-[12px] font-medium text-[#1e4027] hover:bg-[#e1eee5]"
+                        >
+                          View pickup
+                        </Link>
+                      ) : (
+                        <Link
+                          to={`/supplier/collections?contractId=${c.id}`}
+                          className="inline-flex h-8 items-center rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white hover:bg-[#254b2e]"
+                        >
+                          Book pickup
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            {contracts.length === 0 && (
+              <div className="rounded-xl border border-black/[0.08] bg-white p-6 text-center text-[13px] text-[#737373]">
+                No confirmed deals yet. Confirm an open request above to unlock pickups.
+              </div>
+            )}
+          </div>
+        </div>
+
+        {otherOffers.length > 0 && (
+          <details className="rounded-xl border border-black/[0.08] bg-white p-4">
+            <summary className="cursor-pointer text-[13px] font-medium text-[#525252]">
+              Past requests ({otherOffers.length})
+            </summary>
+            <div className="mt-3 space-y-3">
+              {otherOffers.map((o) => (
+                <OfferThreadCard
+                  key={o.id}
+                  offer={o}
+                  currentOrgId={user?.organizationId}
+                  counterpartyLabel={o.plantName ?? ''}
+                />
+              ))}
+            </div>
+          </details>
+        )}
       </div>
     </SupplierShell>
   );
 }
 
+export function SupplierAgreementsPage() {
+  return <SupplierOffersPage />;
+}
+
+const COLLECTION_STATUS_LABELS: Record<string, string> = {
+  SCHEDULED: 'Pickup scheduled',
+  ASSIGNED: 'Vehicle assigned',
+  PICKED_UP: 'Picked up at site',
+  IN_TRANSIT: 'In transit to plant',
+  DELIVERED: 'Arrived at consumer gate',
+  INSPECTED: 'Weighed & settled',
+  CANCELLED: 'Cancelled',
+};
+
 export function SupplierCollectionsPage() {
   const qc = useQueryClient();
+  const [searchParams] = useSearchParams();
   const { data: collections = [] } = useQuery({
     queryKey: ['collections'],
     queryFn: () =>
@@ -1075,6 +1183,7 @@ export function SupplierCollectionsPage() {
           plantName: string;
           categoryName: string;
           scheduledDate: string;
+          collectionMethod: string;
           assignedPartyName: string;
           vehicleNumber: string | null;
           declaredKg: number;
@@ -1089,9 +1198,60 @@ export function SupplierCollectionsPage() {
       >('/collections'),
   });
 
+  const { data: contracts = [] } = useQuery({
+    queryKey: ['contracts'],
+    queryFn: () =>
+      apiFetch<
+        Array<{
+          id: string;
+          contractNumber: string;
+          status: string;
+          quantityKg: number;
+          collectionMethod: string;
+          plantName: string;
+          categoryName: string;
+        }>
+      >('/contracts'),
+  });
+
+  const activeContracts = contracts.filter((c) => c.status === 'ACTIVE');
+  const [selectedContractId, setSelectedContractId] = useState(
+    () => searchParams.get('contractId') ?? '',
+  );
+  const targetContract =
+    activeContracts.find((c) => c.id === selectedContractId) ?? activeContracts[0];
+  const [schedDate, setSchedDate] = useState(
+    new Date(Date.now() + 86400000).toISOString().slice(0, 16),
+  );
+  const [schedKg, setSchedKg] = useState('');
+  const [schedNotice, setSchedNotice] = useState<string | null>(null);
+
   const [pickupKgInput, setPickupKgInput] = useState<Record<string, string>>({});
   const [disputeColId, setDisputeColId] = useState<string | null>(null);
   const [disputeDesc, setDisputeDesc] = useState('');
+
+  const scheduleFromCollections = useMutation({
+    mutationFn: () => {
+      if (!targetContract) {
+        throw new Error('Confirm a supply agreement before booking a pickup.');
+      }
+      return apiFetch('/collections', {
+        method: 'POST',
+        body: JSON.stringify({
+          contractId: targetContract.id,
+          scheduledDate: new Date(schedDate).toISOString(),
+          declaredKg: Number(schedKg || targetContract.quantityKg),
+          collectionMethod: targetContract.collectionMethod,
+          assignedPartyName: `${targetContract.plantName} Scheduled Fleet`,
+        }),
+      });
+    },
+    onSuccess: () => {
+      setSchedNotice('Pickup slot scheduled. Confirm actual gate weight once the vehicle loads.');
+      qc.invalidateQueries({ queryKey: ['collections'] });
+      qc.invalidateQueries({ queryKey: ['supplier-overview'] });
+    },
+  });
 
   const confirmPickup = useMutation({
     mutationFn: ({ id, pickupKg }: { id: string; pickupKg: number }) =>
@@ -1119,107 +1279,282 @@ export function SupplierCollectionsPage() {
     },
   });
 
+  const activePickups = collections.filter((c) => c.status !== 'INSPECTED' && c.status !== 'CANCELLED');
+  const completedPickups = collections.filter((c) => c.status === 'INSPECTED' || c.status === 'CANCELLED');
+  const [pickupTab, setPickupTab] = useState<'active' | 'completed'>('active');
+  const [bookOpen, setBookOpen] = useState(() => Boolean(searchParams.get('contractId')));
+  const visiblePickups = pickupTab === 'active' ? activePickups : completedPickups;
+
   return (
-    <SupplierShell title="Collections & weight reconciliation">
-      <div className="space-y-4">
-        {collections.map((c) => (
-          <div key={c.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="font-mono-tabular text-[12px] text-[#737373]">
-                  {c.orderNumber} · {c.contractNumber} · {new Date(c.scheduledDate).toLocaleDateString('en-IN')}
+    <SupplierShell title="Collections & pickups">
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex rounded-lg border border-black/[0.08] bg-white p-1">
+            <button
+              type="button"
+              onClick={() => setPickupTab('active')}
+              className={`rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-ui ${
+                pickupTab === 'active'
+                  ? 'bg-[#2f5d3a] text-white'
+                  : 'text-[#525252] hover:text-[#171717]'
+              }`}
+            >
+              Active pickups ({activePickups.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPickupTab('completed')}
+              className={`rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-ui ${
+                pickupTab === 'completed'
+                  ? 'bg-[#2f5d3a] text-white'
+                  : 'text-[#525252] hover:text-[#171717]'
+              }`}
+            >
+              Completed pickups ({completedPickups.length})
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setBookOpen((v) => !v)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2f5d3a] px-3.5 text-[13px] font-medium text-white hover:bg-[#254b2e]"
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.5} />
+            {bookOpen ? 'Hide booking form' : 'Book pickup'}
+          </button>
+        </div>
+
+        {schedNotice && (
+          <div className="rounded-lg border border-[#15803d]/25 bg-[#edf7f0] p-3 text-[13px] text-[#15803d]">
+            {schedNotice}
+          </div>
+        )}
+
+        {bookOpen && (
+          <div className="rounded-xl border border-black/[0.08] bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[15px] font-medium text-[#171717]">Book a pickup</h3>
+              {activeContracts.length === 0 && (
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    to="/supplier/plants"
+                    className="inline-flex h-8 items-center rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white hover:bg-[#254b2e]"
+                  >
+                    Find Biogas Consumers
+                  </Link>
+                  <Link
+                    to="/supplier/offers"
+                    className="inline-flex h-8 items-center rounded-lg border border-black/10 px-3 text-[12px] text-[#171717] hover:bg-[#f4f4f5]"
+                  >
+                    Open Deals
+                  </Link>
                 </div>
-                <div className="mt-1 text-[16px] font-medium text-[#171717]">
-                  {c.plantName} — {c.categoryName}
-                </div>
-                <div className="mt-0.5 text-[13px] text-[#525252]">
-                  Assigned: {c.assignedPartyName} {c.vehicleNumber ? `(${c.vehicleNumber})` : ''}
-                </div>
-              </div>
-              <span className="rounded border border-black/10 bg-[#fafafa] px-2.5 py-0.5 font-mono-tabular text-[12px]">
-                {c.status}
-              </span>
+              )}
             </div>
 
-            {c.status === 'INSPECTED' && c.receivingKg !== null && (
-              <div className="mt-4">
-                <ReconciliationLedger
-                  declaredKg={c.declaredKg}
-                  pickupKg={c.pickupKg}
-                  receivingKg={c.receivingKg}
-                  acceptedKg={c.acceptedKg ?? 0}
-                  rejectedKg={c.rejectedKg ?? 0}
-                  physicalDiscrepancyKg={c.physicalDiscrepancyKg ?? 0}
+            {activeContracts.length > 0 ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setSchedNotice(null);
+                  scheduleFromCollections.mutate();
+                }}
+                className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end"
+              >
+                <SelectField
+                  label="Confirmed deal"
+                  value={targetContract?.id ?? ''}
+                  onChange={(val) => {
+                    setSelectedContractId(val);
+                    const found = activeContracts.find((c) => c.id === val);
+                    if (found) setSchedKg(String(found.quantityKg));
+                  }}
+                  options={activeContracts.map((c) => ({
+                    value: c.id,
+                    label: `${c.plantName} · ${c.categoryName}`,
+                  }))}
                 />
-                {c.rejectionReason && (
-                  <p className="mt-2 text-[13px] text-[#dc2626]">
-                    Inspection note: {c.rejectionReason}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-3">
-              {c.status === 'SCHEDULED' ? (
-                <div className="flex items-center gap-2">
+                <div>
+                  <label className="block text-[12px] font-medium text-[#525252]">Pickup date &amp; time</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={schedDate}
+                    onChange={(e) => setSchedDate(e.target.value)}
+                    className="mt-1 h-9 w-full rounded-lg border border-black/12 px-2.5 text-[13px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[12px] font-medium text-[#525252]">Estimated weight (kg)</label>
                   <input
                     type="number"
-                    placeholder={String(c.declaredKg)}
-                    value={pickupKgInput[c.id] ?? String(c.declaredKg)}
-                    onChange={(e) => setPickupKgInput({ ...pickupKgInput, [c.id]: e.target.value })}
-                    className="h-8 w-28 rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
+                    min="1"
+                    required
+                    value={schedKg || String(targetContract?.quantityKg ?? '')}
+                    onChange={(e) => setSchedKg(e.target.value)}
+                    className="mt-1 h-9 w-full rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
                   />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      confirmPickup.mutate({
-                        id: c.id,
-                        pickupKg: Number(pickupKgInput[c.id] ?? c.declaredKg),
-                      })
-                    }
-                    className="h-8 rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white"
-                  >
-                    Confirm pickup weight
-                  </button>
                 </div>
-              ) : (
-                <div className="font-mono-tabular text-[12px] text-[#737373]">
-                  Declared: {c.declaredKg} kg {c.pickupKg !== null ? `· Picked up: ${c.pickupKg} kg` : ''}
-                </div>
-              )}
-
-              {disputeColId === c.id ? (
-                <div className="flex flex-1 items-center gap-2">
-                  <input
-                    value={disputeDesc}
-                    onChange={(e) => setDisputeDesc(e.target.value)}
-                    placeholder="Describe quantity or quality issue (min 10 chars)"
-                    className="h-8 flex-1 rounded-lg border border-black/12 px-2.5 text-[13px]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => raiseDispute.mutate(c.id)}
-                    className="h-8 rounded-lg bg-[#b45309] px-3 text-[12px] font-medium text-white"
-                  >
-                    Submit dispute
-                  </button>
-                </div>
-              ) : (
                 <button
-                  type="button"
-                  onClick={() => setDisputeColId(c.id)}
-                  className="text-[12px] font-medium text-[#b45309] hover:underline"
+                  type="submit"
+                  disabled={scheduleFromCollections.isPending}
+                  className="h-9 rounded-lg bg-[#2f5d3a] px-4 text-[13px] font-medium text-white hover:bg-[#254b2e] disabled:opacity-60"
                 >
-                  Raise dispute
+                  {scheduleFromCollections.isPending ? 'Booking...' : 'Confirm pickup'}
                 </button>
-              )}
-            </div>
+              </form>
+            ) : (
+              <p className="mt-2 text-[13px] text-[#737373]">
+                Confirm a deal with a biogas consumer first to unlock pickup booking.
+              </p>
+            )}
           </div>
-        ))}
+        )}
+
+        {/* Selected tab list */}
+        <div className="space-y-3">
+          {visiblePickups.map((c) =>
+            pickupTab === 'active' ? (
+              <div key={c.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="font-mono-tabular text-[12px] text-[#737373]">
+                      {c.orderNumber} · {new Date(c.scheduledDate).toLocaleDateString('en-IN')} ·{' '}
+                      {c.declaredKg.toLocaleString('en-IN')} kg estimated
+                    </div>
+                    <div className="mt-1 text-[16px] font-medium text-[#171717]">
+                      {c.plantName} · {c.categoryName}
+                    </div>
+                    <div className="mt-0.5 text-[12px] text-[#525252]">
+                      {COLLECTION_LABELS[c.collectionMethod] ?? c.collectionMethod} · {c.assignedPartyName}
+                    </div>
+                  </div>
+                  <span className="rounded border border-[#2f5d3a]/25 bg-[#edf4ef] px-2.5 py-0.5 font-mono-tabular text-[12px] text-[#1e4027]">
+                    {COLLECTION_STATUS_LABELS[c.status] ?? c.status}
+                  </span>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-3">
+                  {c.status === 'SCHEDULED' ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="text-[12px] text-[#525252]">Actual gate kg</label>
+                      <input
+                        type="number"
+                        placeholder={String(c.declaredKg)}
+                        value={pickupKgInput[c.id] ?? String(c.declaredKg)}
+                        onChange={(e) => setPickupKgInput({ ...pickupKgInput, [c.id]: e.target.value })}
+                        className="h-8 w-28 rounded-lg border border-black/12 px-2.5 font-mono-tabular text-[13px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          confirmPickup.mutate({
+                            id: c.id,
+                            pickupKg: Number(pickupKgInput[c.id] ?? c.declaredKg),
+                          })
+                        }
+                        className="h-8 rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white hover:bg-[#254b2e]"
+                      >
+                        Confirm pickup weight
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="font-mono-tabular text-[12px] text-[#525252]">
+                      Gate pickup confirmed: {c.pickupKg ?? c.declaredKg} kg
+                    </div>
+                  )}
+
+                  {disputeColId === c.id ? (
+                    <div className="flex flex-1 items-center gap-2">
+                      <input
+                        value={disputeDesc}
+                        onChange={(e) => setDisputeDesc(e.target.value)}
+                        placeholder="Describe issue (min 10 chars)"
+                        className="h-8 flex-1 rounded-lg border border-black/12 px-2.5 text-[13px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => raiseDispute.mutate(c.id)}
+                        className="h-8 rounded-lg bg-[#b45309] px-3 text-[12px] font-medium text-white"
+                      >
+                        Submit
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setDisputeColId(c.id)}
+                      className="text-[12px] text-[#737373] hover:text-[#b45309] hover:underline"
+                    >
+                      Report issue
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div key={c.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="font-mono-tabular text-[12px] text-[#737373]">
+                      {c.orderNumber} · {new Date(c.scheduledDate).toLocaleDateString('en-IN')}
+                    </div>
+                    <div className="mt-1 text-[16px] font-medium text-[#171717]">
+                      {c.plantName} · {c.categoryName}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Link
+                      to="/supplier/transactions"
+                      className="text-[12px] font-medium text-[#2f5d3a] hover:underline"
+                    >
+                      View payment
+                    </Link>
+                    <span className="rounded border border-[#2f5d3a]/25 bg-[#edf4ef] px-2.5 py-0.5 font-mono-tabular text-[12px] text-[#1e4027]">
+                      {COLLECTION_STATUS_LABELS[c.status] ?? c.status}
+                    </span>
+                  </div>
+                </div>
+
+                {c.status === 'INSPECTED' && c.receivingKg !== null && (
+                  <div className="mt-4">
+                    <ReconciliationLedger
+                      declaredKg={c.declaredKg}
+                      pickupKg={c.pickupKg}
+                      receivingKg={c.receivingKg}
+                      acceptedKg={c.acceptedKg ?? 0}
+                      rejectedKg={c.rejectedKg ?? 0}
+                      physicalDiscrepancyKg={c.physicalDiscrepancyKg ?? 0}
+                    />
+                    {c.rejectionReason && (
+                      <p className="mt-2 text-[12px] text-[#dc2626]">
+                        Note: {c.rejectionReason}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            ),
+          )}
+
+          {visiblePickups.length === 0 && (
+            <div className="rounded-xl border border-black/[0.08] bg-white p-8 text-center text-[13px] text-[#737373]">
+              {pickupTab === 'active'
+                ? 'No active pickups scheduled right now.'
+                : 'No completed pickups yet.'}
+            </div>
+          )}
+        </div>
       </div>
     </SupplierShell>
   );
 }
+
+const PAYMENT_STATUS_LABELS: Record<string, string> = {
+  PENDING: 'Pending payout',
+  PARTIAL: 'Partially paid',
+  SETTLED: 'Settled',
+  WAIVED: 'Free pickup (₹0)',
+};
 
 export function SupplierTransactionsPage() {
   const { data: txns = [] } = useQuery({
@@ -1239,55 +1574,109 @@ export function SupplierTransactionsPage() {
           transportSupplierInr: number;
           platformFeeInr: number;
           netSupplierAmountInr: number;
+          paidTotalInr?: number;
+          paymentRecords?: Array<{
+            paidAmountInr: number;
+            paymentReference: string;
+            paymentMethod: string;
+            paidAt: string;
+          }>;
           paymentStatus: string;
         }>
       >('/transactions'),
   });
 
+  const totalSettled = txns.reduce((sum, t) => sum + (t.paidTotalInr ?? 0), 0);
+  const totalPending = txns
+    .filter((t) => t.paymentStatus === 'PENDING' || t.paymentStatus === 'PARTIAL')
+    .reduce((sum, t) => sum + Math.max(0, t.netSupplierAmountInr - (t.paidTotalInr ?? 0)), 0);
+
   return (
-    <SupplierShell title="Settlement & transactions">
-      <div className="overflow-x-auto rounded-xl border border-black/[0.08] bg-white">
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-black/[0.08] bg-[#fafafa] text-[#737373]">
-            <tr>
-              <th className="px-4 py-3 font-medium">Transaction</th>
-              <th className="px-4 py-3 font-medium">Plant</th>
-              <th className="px-4 py-3 font-medium">Model</th>
-              <th className="px-4 py-3 text-right font-medium">Accepted kg</th>
-              <th className="px-4 py-3 text-right font-medium">Material / Disposal</th>
-              <th className="px-4 py-3 text-right font-medium">Transport</th>
-              <th className="px-4 py-3 text-right font-medium">Net due (₹)</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-black/[0.06]">
-            {txns.map((t) => (
-              <tr key={t.id}>
-                <td className="px-4 py-3 font-mono-tabular">
-                  <div className="font-medium text-[#171717]">{t.transactionNumber}</div>
-                  <div className="text-[11px] text-[#737373]">{t.orderNumber}</div>
-                </td>
-                <td className="px-4 py-3">{t.plantName}</td>
-                <td className="px-4 py-3 font-mono-tabular text-[12px]">{t.commercialModel}</td>
-                <td className="px-4 py-3 text-right font-mono-tabular">{t.acceptedKg.toLocaleString('en-IN')}</td>
-                <td className="px-4 py-3 text-right font-mono-tabular">
-                  ₹{(t.materialAmountInr || t.disposalFeeAmountInr).toLocaleString('en-IN')}
-                </td>
-                <td className="px-4 py-3 text-right font-mono-tabular">
-                  ₹{t.transportSupplierInr.toLocaleString('en-IN')}
-                </td>
-                <td className="px-4 py-3 text-right font-mono-tabular font-medium text-[#171717]">
-                  ₹{t.netSupplierAmountInr.toLocaleString('en-IN')}
-                </td>
-                <td className="px-4 py-3">
-                  <span className="rounded border border-black/10 bg-[#fafafa] px-2 py-0.5 font-mono-tabular text-[11px]">
-                    {t.paymentStatus}
-                  </span>
-                </td>
+    <SupplierShell title="Payments">
+      <div className="space-y-5">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-black/[0.08] bg-white p-5">
+            <div className="text-[13px] text-[#737373]">Total received</div>
+            <div className="mt-2 font-mono-tabular text-[26px] font-medium leading-none text-[#2f5d3a]">
+              ₹{totalSettled.toLocaleString('en-IN')}
+            </div>
+          </div>
+          <div className="rounded-xl border border-black/[0.08] bg-white p-5">
+            <div className="text-[13px] text-[#737373]">Pending payout</div>
+            <div className="mt-2 font-mono-tabular text-[26px] font-medium leading-none text-[#171717]">
+              ₹{totalPending.toLocaleString('en-IN')}
+            </div>
+          </div>
+          <div className="rounded-xl border border-black/[0.08] bg-white p-5">
+            <div className="text-[13px] text-[#737373]">Inspected batches billed</div>
+            <div className="mt-2 font-mono-tabular text-[26px] font-medium leading-none text-[#171717]">
+              {txns.length}
+            </div>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl border border-black/[0.08] bg-white">
+          <table className="w-full text-left text-[13px]">
+            <thead className="border-b border-black/[0.08] bg-[#fafafa] text-[#737373]">
+              <tr>
+                <th className="px-4 py-3 font-medium">Transaction</th>
+                <th className="px-4 py-3 font-medium">Biogas consumer</th>
+                <th className="px-4 py-3 font-medium">Pricing terms</th>
+                <th className="px-4 py-3 text-right font-medium">Accepted kg</th>
+                <th className="px-4 py-3 text-right font-medium">Transport</th>
+                <th className="px-4 py-3 text-right font-medium">Net payout (₹)</th>
+                <th className="px-4 py-3 font-medium">Payment reference</th>
+                <th className="px-4 py-3 font-medium">Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-black/[0.06]">
+              {txns.map((t) => {
+                const latestPay = t.paymentRecords?.[0];
+                return (
+                  <tr key={t.id}>
+                    <td className="px-4 py-3 font-mono-tabular">
+                      <div className="font-medium text-[#171717]">{t.transactionNumber}</div>
+                      <div className="text-[11px] text-[#737373]">{t.orderNumber}</div>
+                    </td>
+                    <td className="px-4 py-3">{t.plantName}</td>
+                    <td className="px-4 py-3 text-[12px] text-[#525252]">
+                      {PRICING_LABELS[t.commercialModel] ?? t.commercialModel}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono-tabular">{t.acceptedKg.toLocaleString('en-IN')}</td>
+                    <td className="px-4 py-3 text-right font-mono-tabular">
+                      ₹{t.transportSupplierInr.toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono-tabular font-medium text-[#171717]">
+                      ₹{t.netSupplierAmountInr.toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-4 py-3 font-mono-tabular text-[12px] text-[#525252]">
+                      {latestPay
+                        ? `${latestPay.paymentMethod} · ${latestPay.paymentReference}`
+                        : 'Awaiting transfer'}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`rounded border px-2 py-0.5 font-mono-tabular text-[11px] ${t.paymentStatus === 'SETTLED'
+                          ? 'border-[#2f5d3a]/25 bg-[#edf4ef] text-[#1e4027]'
+                          : 'border-black/10 bg-[#fafafa] text-[#525252]'
+                          }`}
+                      >
+                        {PAYMENT_STATUS_LABELS[t.paymentStatus] ?? t.paymentStatus}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+              {txns.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-8 text-center text-[#737373]">
+                    No settlements yet. Payout records appear automatically once a pickup is weighed and inspected.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </SupplierShell>
   );
@@ -1329,33 +1718,28 @@ export function SupplierVerificationPage() {
           badges={data?.badges ?? []}
         />
 
-        <div className="mt-6 grid gap-3 border-t border-black/[0.08] pt-5 sm:grid-cols-3">
-          <select
+        <div className="mt-6 grid gap-3 border-t border-black/[0.08] pt-5 sm:grid-cols-3 sm:items-start">
+          <SelectField
             value={docType}
-            onChange={(e) => setDocType(e.target.value)}
-            className="h-9 rounded-lg border border-black/12 bg-white px-2.5 text-[13px]"
-          >
-            <option value="GST_OR_SHOP_ACT">GST / Shop Act License</option>
-            <option value="FSSAI_REGISTRATION">FSSAI Certificate</option>
-            <option value="BUSINESS_ADDRESS_PROOF">Utility / Premises Proof</option>
-          </select>
+            onChange={setDocType}
+            options={[
+              { value: 'GST_OR_SHOP_ACT', label: 'GST / Shop Act License' },
+              { value: 'FSSAI_REGISTRATION', label: 'FSSAI Certificate' },
+              { value: 'BUSINESS_ADDRESS_PROOF', label: 'Utility / Premises Proof' },
+            ]}
+          />
           <input
             value={docNum}
             onChange={(e) => setDocNum(e.target.value)}
-            placeholder="Masked ref (e.g. 27AA***123)"
+            placeholder="Masked ref (e.g. 29AA***123)"
             className="h-9 rounded-lg border border-black/12 px-3 font-mono-tabular text-[13px]"
           />
-          <label className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-[#2f5d3a] px-4 text-[13px] font-medium text-white">
-            Upload private document
-            <input
-              type="file"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void upload(f);
-              }}
-            />
-          </label>
+          <PhotoUploadControl
+            variant="compact"
+            label="Upload private document"
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            onSelectFile={(f) => void upload(f)}
+          />
         </div>
       </div>
 
