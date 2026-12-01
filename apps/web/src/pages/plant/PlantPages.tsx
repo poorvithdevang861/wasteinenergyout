@@ -13,6 +13,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { AppShell, type NavGroup } from '../../components/AppShell';
+import { OfferThreadCard, type OfferSummary } from '../../components/OfferThreadCard';
 import { ReconciliationLedger } from '../../components/ReconciliationLedger';
 import { apiFetch } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -535,20 +536,7 @@ export function PlantOffersAgreementsPage({ tab }: { tab: 'offers' | 'agreements
   const { data: offers = [] } = useQuery({
     queryKey: ['offers'],
     enabled: tab === 'offers',
-    queryFn: () =>
-      apiFetch<
-        Array<{
-          id: string;
-          listingTitle: string;
-          supplierName: string;
-          initiatedByOrgId: string;
-          version: number;
-          quantityKg: number;
-          commercialModel: string;
-          pricePerKgInr: number;
-          status: string;
-        }>
-      >('/offers'),
+    queryFn: () => apiFetch<OfferSummary[]>('/offers'),
   });
 
   const { data: contracts = [] } = useQuery({
@@ -568,14 +556,6 @@ export function PlantOffersAgreementsPage({ tab }: { tab: 'offers' | 'agreements
           status: string;
         }>
       >('/contracts'),
-  });
-
-  const acceptOffer = useMutation({
-    mutationFn: (id: string) => apiFetch(`/offers/${id}/accept`, { method: 'POST' }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['offers'] });
-      qc.invalidateQueries({ queryKey: ['contracts'] });
-    },
   });
 
   const schedulePickup = useMutation({
@@ -598,33 +578,12 @@ export function PlantOffersAgreementsPage({ tab }: { tab: 'offers' | 'agreements
       {tab === 'offers' ? (
         <div className="space-y-3">
           {offers.map((o) => (
-            <div key={o.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-mono-tabular text-[12px] text-[#737373]">
-                    {o.supplierName} · v{o.version} · {o.commercialModel}
-                  </div>
-                  <div className="mt-1 text-[15px] font-medium text-[#171717]">{o.listingTitle}</div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono-tabular text-[13px]">
-                    {o.quantityKg} kg · ₹{o.pricePerKgInr}/kg
-                  </span>
-                  <span className="rounded border border-black/10 px-2 py-0.5 font-mono-tabular text-[11px]">
-                    {o.status}
-                  </span>
-                  {o.status === 'PENDING' && o.initiatedByOrgId !== user?.organizationId && (
-                    <button
-                      type="button"
-                      onClick={() => acceptOffer.mutate(o.id)}
-                      className="h-8 rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white"
-                    >
-                      Accept
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
+            <OfferThreadCard
+              key={o.id}
+              offer={o}
+              currentOrgId={user?.organizationId}
+              counterpartyLabel={o.supplierName ?? ''}
+            />
           ))}
         </div>
       ) : (

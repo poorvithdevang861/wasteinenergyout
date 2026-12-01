@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import {
@@ -14,6 +14,10 @@ import { AuthService } from './auth.service.js';
 const refreshSchema = z.object({ refreshToken: z.string().min(10) });
 const resetRequestSchema = z.object({ email: z.string().email() });
 const resetConfirmSchema = z.object({ token: z.string().min(8), newPassword: z.string().min(8) });
+const demoLoginSchema = z.object({
+  userId: z.string().uuid(),
+  portal: z.enum(['SUPPLIER', 'PLANT', 'PLATFORM']),
+});
 
 @ApiTags('auth')
 @Controller('auth')
@@ -40,7 +44,17 @@ export class AuthController {
 
   @Post('login')
   login(@Body(new ZodValidationPipe(loginEmailSchema)) body: z.infer<typeof loginEmailSchema>) {
-    return this.authService.loginWithEmail(body.email, body.password);
+    return this.authService.loginWithEmail(body.email, body.password, body.portal);
+  }
+
+  @Get('demo-profiles')
+  demoProfiles(@Query('portal') portal?: 'SUPPLIER' | 'PLANT' | 'PLATFORM') {
+    return this.authService.listDemoProfiles(portal);
+  }
+
+  @Post('demo-login')
+  demoLogin(@Body(new ZodValidationPipe(demoLoginSchema)) body: z.infer<typeof demoLoginSchema>) {
+    return this.authService.loginDemoProfile(body.userId, body.portal);
   }
 
   @Post('refresh')

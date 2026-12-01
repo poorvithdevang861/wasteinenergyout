@@ -32,24 +32,30 @@ describe('BioSetu API End-to-End Integration', () => {
     await pool.end();
   });
 
-  it('logs in seeded supplier, plant, and admin accounts and enforces RBAC', async () => {
+  it('logs in seeded supplier, plant, and admin accounts strictly through their portals and enforces RBAC', async () => {
     const supLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'hotel.wakad@biosetu.in', password: 'BioSetu@2026' })
+      .send({ email: 'hotel.wakad@biosetu.in', password: 'BioSetu@2026', portal: 'SUPPLIER' })
       .expect(201);
     supplierToken = supLogin.body.accessToken;
     expect(supLogin.body.user.orgType).toBe('SUPPLIER');
 
+    // Cross-workflow login attempt is rejected
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: 'hotel.wakad@biosetu.in', password: 'BioSetu@2026', portal: 'PLANT' })
+      .expect(403);
+
     const plantLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'chakan.plant@biosetu.in', password: 'BioSetu@2026' })
+      .send({ email: 'chakan.plant@biosetu.in', password: 'BioSetu@2026', portal: 'PLANT' })
       .expect(201);
     plantToken = plantLogin.body.accessToken;
     expect(plantLogin.body.user.orgType).toBe('PLANT');
 
     const adminLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'admin@biosetu.in', password: 'BioSetu@2026' })
+      .send({ email: 'admin@biosetu.in', password: 'BioSetu@2026', portal: 'PLATFORM' })
       .expect(201);
     adminToken = adminLogin.body.accessToken;
 
@@ -256,5 +262,23 @@ describe('BioSetu API End-to-End Integration', () => {
       .expect(200);
 
     expect(kpis.body.kpis.northStarAcceptedKg).toBeGreaterThanOrEqual(1800);
+
+    // Demo profiles list & 1-click portal-scoped demo login
+    const demoSup = await request(app.getHttpServer())
+      .get('/api/v1/auth/demo-profiles?portal=SUPPLIER')
+      .expect(200);
+    expect(demoSup.body.length).toBeGreaterThanOrEqual(1);
+    expect(demoSup.body.every((p: { orgType: string }) => p.orgType === 'SUPPLIER')).toBe(true);
+
+    const demoLoginOk = await request(app.getHttpServer())
+      .post('/api/v1/auth/demo-login')
+      .send({ userId: demoSup.body[0].userId, portal: 'SUPPLIER' })
+      .expect(201);
+    expect(demoLoginOk.body.accessToken).toBeTruthy();
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/demo-login')
+      .send({ userId: demoSup.body[0].userId, portal: 'PLANT' })
+      .expect(403);
   });
 });

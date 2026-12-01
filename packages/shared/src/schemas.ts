@@ -37,6 +37,7 @@ export const otpRequestSchema = z.object({
 export const otpVerifyRegisterSchema = z.object({
   phone: phoneSchema,
   code: z.string().trim().length(6),
+  portal: z.enum(['SUPPLIER', 'PLANT', 'LOGISTICS', 'PLATFORM']).optional(),
   fullName: z.string().trim().min(2).max(120).optional(),
   orgType: z.enum(['SUPPLIER', 'PLANT', 'LOGISTICS']).optional(),
   organizationName: z.string().trim().min(2).max(160).optional(),
@@ -48,6 +49,7 @@ export const otpVerifyRegisterSchema = z.object({
 export const loginEmailSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(1),
+  portal: z.enum(['SUPPLIER', 'PLANT', 'LOGISTICS', 'PLATFORM']).optional(),
 });
 
 export const wasteGenerationProfileSchema = z.object({

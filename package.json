@@ -8,6 +8,7 @@
     "apps/*"
   ],
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "dev:api": "npm --workspace=@biosetu/api run start:dev",
     "dev:web": "npm --workspace=@biosetu/web run dev",
     "build": "npm --workspace=@biosetu/shared run build && npm --workspace=@biosetu/api run build && npm --workspace=@biosetu/web run build",

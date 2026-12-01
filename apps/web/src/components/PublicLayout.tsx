@@ -141,6 +141,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
               <li><Link to="/what-happens-to-waste" className="hover:text-[#1f1b16]">What happens to waste</Link></li>
               <li><Link to="/suitable-waste" className="hover:text-[#1f1b16]">Suitability guide</Link></li>
               <li><Link to="/trust-and-verification" className="hover:text-[#1f1b16]">Verification &amp; proof</Link></li>
+              <li><Link to="/plant/login" className="hover:text-[#1f1b16]">Biogas plant portal</Link></li>
               <li><Link to="/register/plant" className="hover:text-[#1f1b16]">Register a biogas plant</Link></li>
             </ul>
           </div>

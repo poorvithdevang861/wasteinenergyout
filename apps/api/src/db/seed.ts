@@ -1,3 +1,4 @@
+import '../common/env.js';
 import bcrypt from 'bcryptjs';
 import { fileURLToPath } from 'node:url';
 import { isPostgisAvailable, pool, withTransaction } from './pool.js';

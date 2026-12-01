@@ -5,30 +5,27 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AuthProvider } from './lib/auth';
-import { HomePage } from './pages/public/HomePage';
+import { LoginPage } from './pages/public/AuthPages';
 import { ReconciliationLedger } from './components/ReconciliationLedger';
 import { VerificationStrip } from './components/VerificationStrip';
 
 afterEach(cleanup);
 
-describe('BioSetu Frontend Craft & Components', () => {
-  it('renders Homepage hero with primary/secondary CTAs and no exclamation marks', () => {
+describe('WasteInEnergyOut Frontend Craft & Components', () => {
+  it('renders clean Login screen at root entry without pre-login landing page clutter', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { container } = render(
       <QueryClientProvider client={qc}>
         <AuthProvider>
           <MemoryRouter>
-            <HomePage />
+            <LoginPage />
           </MemoryRouter>
         </AuthProvider>
       </QueryClientProvider>,
     );
 
-    expect(
-      screen.getByRole('heading', { name: /Turn your organic waste into a managed resource/i }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText(/List Your Organic Waste/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/Find a Biogas Plant/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByText('WasteInEnergyOut')).toBeInTheDocument();
     expect(container.textContent).not.toContain('!');
   });
 

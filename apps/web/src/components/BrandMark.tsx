@@ -24,7 +24,7 @@ export function BrandMark({ dark = false }: { dark?: boolean }) {
           dark ? 'text-[#171717]' : 'text-[#1f1b16]'
         }`}
       >
-        BioSetu
+        WasteInEnergyOut
       </span>
     </span>
   );

@@ -66,7 +66,7 @@ export function HowItWorksPage() {
     <PublicLayout>
       <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
         <h1 className="font-serif-display text-[42px] leading-tight text-[#1f1b16]">
-          How BioSetu works for organic waste generators
+          How WasteInEnergyOut works for organic waste generators
         </h1>
         <p className="mt-3 max-w-2xl text-[16px] leading-7 text-[#5e554a]">
           From first suitability check to weighed settlement, every step keeps quantity, commercial terms, and verification explicit.
@@ -219,7 +219,7 @@ const SEGMENTS: Record<
     title: 'Commercial & institutional kitchens',
     typicalWaste: '200–1,500 kg/day from IT park cafeterias, hospital kitchens, and university messes.',
     challenge: 'Need audited disposal documentation and reliable scheduled morning pickup.',
-    workflow: 'Use BioSetu verified plant agreements and download transaction weight logs for internal facility records.',
+    workflow: 'Use WasteInEnergyOut verified plant agreements and download transaction weight logs for internal facility records.',
   },
 };
 
@@ -303,7 +303,7 @@ export function TrustPage() {
           Trust, verification, and quantity transparency
         </h1>
         <p className="mt-3 max-w-2xl text-[16px] leading-7 text-[#5e554a]">
-          BioSetu never displays a generic verified badge that hides what was actually checked. Every participant profile shows individual verification milestones and immutable collection evidence.
+          WasteInEnergyOut never displays a generic verified badge that hides what was actually checked. Every participant profile shows individual verification milestones and immutable collection evidence.
         </p>
 
         <div className="mt-8 rounded-2xl border border-black/10 bg-[#fdfbf7] p-6">
@@ -635,7 +635,7 @@ export function ContactPage() {
                   <span className="font-mono-tabular">+91 20 6700 1100</span>
                 </a>
                 <a
-                  href="https://wa.me/912067001100?text=Hello%20BioSetu%20Pune%20Onboarding%20Desk"
+                  href="https://wa.me/912067001100?text=Hello%20WasteInEnergyOut%20Pune%20Onboarding%20Desk"
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center gap-3 rounded-lg border border-black/10 bg-white px-4 py-3 text-[#1f1b16] hover:bg-[#efe9df]"
@@ -665,7 +665,7 @@ export function ContactPage() {
               <div className="mt-4 flex items-center gap-4 rounded-xl border border-black/10 bg-white p-4">
                 <QRCodeSVG value={registerUrl} size={88} level="M" fgColor="#1f1b16" />
                 <div className="text-[12px] leading-5 text-[#5e554a]">
-                  <div className="font-medium text-[#1f1b16]">BioSetu Supplier Registration</div>
+                  <div className="font-medium text-[#1f1b16]">WasteInEnergyOut Supplier Registration</div>
                   <div>Segregate organics → List batch → Connect with verified Pune/PCMC biogas plants.</div>
                 </div>
               </div>

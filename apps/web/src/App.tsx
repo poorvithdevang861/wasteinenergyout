@@ -2,7 +2,6 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './lib/auth';
-import { HomePage } from './pages/public/HomePage';
 import {
   ContactPage,
   FaqPage,
@@ -52,9 +51,11 @@ const queryClient = new QueryClient({
 
 function RequireRole({
   allowed,
+  loginPath,
   children,
 }: {
   allowed: Array<'SUPPLIER' | 'PLANT' | 'LOGISTICS' | 'PLATFORM'>;
+  loginPath: string;
   children: React.ReactNode;
 }) {
   const { user, loading } = useAuth();
@@ -65,7 +66,7 @@ function RequireRole({
       </div>
     );
   }
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to={loginPath} replace />;
   if (!allowed.includes(user.orgType)) {
     const dest =
       user.orgType === 'PLANT' ? '/plant' : user.orgType === 'PLATFORM' ? '/admin' : '/supplier';
@@ -77,8 +78,8 @@ function RequireRole({
 export function AppRoutes() {
   return (
     <Routes>
-      {/* Public Education & Acquisition */}
-      <Route path="/" element={<HomePage />} />
+      {/* Start directly on the clean Login screen */}
+      <Route path="/" element={<LoginPage />} />
       <Route path="/how-it-works" element={<HowItWorksPage />} />
       <Route path="/what-happens-to-waste" element={<WhatHappensPage />} />
       <Route path="/suitable-waste" element={<SuitableWastePage />} />
@@ -89,17 +90,20 @@ export function AppRoutes() {
       <Route path="/plants" element={<PublicPlantsPage />} />
       <Route path="/contact" element={<ContactPage />} />
 
-      {/* Auth */}
+      {/* Auth — main login + portal-specific login */}
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage defaultOrgType="SUPPLIER" />} />
-      <Route path="/register/plant" element={<RegisterPage defaultOrgType="PLANT" />} />
+      <Route path="/supplier/login" element={<LoginPage portal="SUPPLIER" />} />
+      <Route path="/plant/login" element={<LoginPage portal="PLANT" />} />
+      <Route path="/admin/login" element={<LoginPage portal="PLATFORM" />} />
+      <Route path="/register" element={<RegisterPage orgType="SUPPLIER" />} />
+      <Route path="/register/plant" element={<RegisterPage orgType="PLANT" />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       {/* Supplier Portal */}
       <Route
         path="/supplier"
         element={
-          <RequireRole allowed={['SUPPLIER']}>
+          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
             <SupplierOverviewPage />
           </RequireRole>
         }
@@ -107,7 +111,7 @@ export function AppRoutes() {
       <Route
         path="/supplier/waste-profile"
         element={
-          <RequireRole allowed={['SUPPLIER']}>
+          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
             <SupplierWasteProfilePage />
           </RequireRole>
         }
@@ -115,7 +119,7 @@ export function AppRoutes() {
       <Route
         path="/supplier/listings"
         element={
-          <RequireRole allowed={['SUPPLIER']}>
+          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
             <SupplierListingsPage />
           </RequireRole>
         }
@@ -123,7 +127,7 @@ export function AppRoutes() {
       <Route
         path="/supplier/plants"
         element={
-          <RequireRole allowed={['SUPPLIER']}>
+          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
             <SupplierDiscoverPlantsPage />
           </RequireRole>
         }
@@ -131,7 +135,7 @@ export function AppRoutes() {
       <Route
         path="/supplier/offers"
         element={
-          <RequireRole allowed={['SUPPLIER']}>
+          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
             <SupplierOffersPage />
           </RequireRole>
         }
@@ -139,7 +143,7 @@ export function AppRoutes() {
       <Route
         path="/supplier/agreements"
         element={
-          <RequireRole allowed={['SUPPLIER']}>
+          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
             <SupplierAgreementsPage />
           </RequireRole>
         }
@@ -147,7 +151,7 @@ export function AppRoutes() {
       <Route
         path="/supplier/collections"
         element={
-          <RequireRole allowed={['SUPPLIER']}>
+          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
             <SupplierCollectionsPage />
           </RequireRole>
         }
@@ -155,7 +159,7 @@ export function AppRoutes() {
       <Route
         path="/supplier/transactions"
         element={
-          <RequireRole allowed={['SUPPLIER']}>
+          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
             <SupplierTransactionsPage />
           </RequireRole>
         }
@@ -163,7 +167,7 @@ export function AppRoutes() {
       <Route
         path="/supplier/verification"
         element={
-          <RequireRole allowed={['SUPPLIER']}>
+          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
             <SupplierVerificationPage />
           </RequireRole>
         }
@@ -171,7 +175,7 @@ export function AppRoutes() {
       <Route
         path="/supplier/referrals"
         element={
-          <RequireRole allowed={['SUPPLIER']}>
+          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
             <SupplierReferralsPage />
           </RequireRole>
         }
@@ -179,7 +183,7 @@ export function AppRoutes() {
       <Route
         path="/supplier/support"
         element={
-          <RequireRole allowed={['SUPPLIER']}>
+          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
             <SupplierSupportSettingsPage mode="support" />
           </RequireRole>
         }
@@ -187,7 +191,7 @@ export function AppRoutes() {
       <Route
         path="/supplier/settings"
         element={
-          <RequireRole allowed={['SUPPLIER']}>
+          <RequireRole allowed={['SUPPLIER']} loginPath="/login">
             <SupplierSupportSettingsPage mode="settings" />
           </RequireRole>
         }
@@ -197,7 +201,7 @@ export function AppRoutes() {
       <Route
         path="/plant"
         element={
-          <RequireRole allowed={['PLANT']}>
+          <RequireRole allowed={['PLANT']} loginPath="/plant/login">
             <PlantOverviewPage />
           </RequireRole>
         }
@@ -205,7 +209,7 @@ export function AppRoutes() {
       <Route
         path="/plant/profile"
         element={
-          <RequireRole allowed={['PLANT']}>
+          <RequireRole allowed={['PLANT']} loginPath="/plant/login">
             <PlantProfilePage />
           </RequireRole>
         }
@@ -213,7 +217,7 @@ export function AppRoutes() {
       <Route
         path="/plant/requirements"
         element={
-          <RequireRole allowed={['PLANT']}>
+          <RequireRole allowed={['PLANT']} loginPath="/plant/login">
             <PlantRequirementsPage />
           </RequireRole>
         }
@@ -221,7 +225,7 @@ export function AppRoutes() {
       <Route
         path="/plant/suppliers"
         element={
-          <RequireRole allowed={['PLANT']}>
+          <RequireRole allowed={['PLANT']} loginPath="/plant/login">
             <PlantDiscoverSuppliersPage />
           </RequireRole>
         }
@@ -229,7 +233,7 @@ export function AppRoutes() {
       <Route
         path="/plant/offers"
         element={
-          <RequireRole allowed={['PLANT']}>
+          <RequireRole allowed={['PLANT']} loginPath="/plant/login">
             <PlantOffersAgreementsPage tab="offers" />
           </RequireRole>
         }
@@ -237,7 +241,7 @@ export function AppRoutes() {
       <Route
         path="/plant/agreements"
         element={
-          <RequireRole allowed={['PLANT']}>
+          <RequireRole allowed={['PLANT']} loginPath="/plant/login">
             <PlantOffersAgreementsPage tab="agreements" />
           </RequireRole>
         }
@@ -245,7 +249,7 @@ export function AppRoutes() {
       <Route
         path="/plant/collections"
         element={
-          <RequireRole allowed={['PLANT']}>
+          <RequireRole allowed={['PLANT']} loginPath="/plant/login">
             <PlantDeliveriesInspectionPage />
           </RequireRole>
         }
@@ -253,7 +257,7 @@ export function AppRoutes() {
       <Route
         path="/plant/deliveries"
         element={
-          <RequireRole allowed={['PLANT']}>
+          <RequireRole allowed={['PLANT']} loginPath="/plant/login">
             <PlantDeliveriesInspectionPage />
           </RequireRole>
         }
@@ -261,7 +265,7 @@ export function AppRoutes() {
       <Route
         path="/plant/inventory"
         element={
-          <RequireRole allowed={['PLANT']}>
+          <RequireRole allowed={['PLANT']} loginPath="/plant/login">
             <PlantInventoryFinancePage mode="inventory" />
           </RequireRole>
         }
@@ -269,7 +273,7 @@ export function AppRoutes() {
       <Route
         path="/plant/finance"
         element={
-          <RequireRole allowed={['PLANT']}>
+          <RequireRole allowed={['PLANT']} loginPath="/plant/login">
             <PlantInventoryFinancePage mode="finance" />
           </RequireRole>
         }
@@ -279,7 +283,7 @@ export function AppRoutes() {
       <Route
         path="/admin"
         element={
-          <RequireRole allowed={['PLATFORM']}>
+          <RequireRole allowed={['PLATFORM']} loginPath="/admin/login">
             <AdminOverviewPage />
           </RequireRole>
         }
@@ -287,7 +291,7 @@ export function AppRoutes() {
       <Route
         path="/admin/organizations"
         element={
-          <RequireRole allowed={['PLATFORM']}>
+          <RequireRole allowed={['PLATFORM']} loginPath="/admin/login">
             <AdminOrganizationsVerificationPage mode="orgs" />
           </RequireRole>
         }
@@ -295,7 +299,7 @@ export function AppRoutes() {
       <Route
         path="/admin/verifications"
         element={
-          <RequireRole allowed={['PLATFORM']}>
+          <RequireRole allowed={['PLATFORM']} loginPath="/admin/login">
             <AdminOrganizationsVerificationPage mode="verify" />
           </RequireRole>
         }
@@ -303,7 +307,7 @@ export function AppRoutes() {
       <Route
         path="/admin/listings"
         element={
-          <RequireRole allowed={['PLATFORM']}>
+          <RequireRole allowed={['PLATFORM']} loginPath="/admin/login">
             <AdminDisputesListingsAuditPage mode="listings" />
           </RequireRole>
         }
@@ -311,7 +315,7 @@ export function AppRoutes() {
       <Route
         path="/admin/leads"
         element={
-          <RequireRole allowed={['PLATFORM']}>
+          <RequireRole allowed={['PLATFORM']} loginPath="/admin/login">
             <AdminLeadsPage />
           </RequireRole>
         }
@@ -319,7 +323,7 @@ export function AppRoutes() {
       <Route
         path="/admin/assisted-onboarding"
         element={
-          <RequireRole allowed={['PLATFORM']}>
+          <RequireRole allowed={['PLATFORM']} loginPath="/admin/login">
             <AdminAssistedOnboardingPage />
           </RequireRole>
         }
@@ -327,7 +331,7 @@ export function AppRoutes() {
       <Route
         path="/admin/disputes"
         element={
-          <RequireRole allowed={['PLATFORM']}>
+          <RequireRole allowed={['PLATFORM']} loginPath="/admin/login">
             <AdminDisputesListingsAuditPage mode="disputes" />
           </RequireRole>
         }
@@ -335,7 +339,7 @@ export function AppRoutes() {
       <Route
         path="/admin/audit-logs"
         element={
-          <RequireRole allowed={['PLATFORM']}>
+          <RequireRole allowed={['PLATFORM']} loginPath="/admin/login">
             <AdminDisputesListingsAuditPage mode="audit" />
           </RequireRole>
         }

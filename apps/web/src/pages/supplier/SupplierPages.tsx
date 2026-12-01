@@ -20,6 +20,7 @@ import {
 import { QRCodeSVG } from 'qrcode.react';
 import { Link } from 'react-router-dom';
 import { AppShell, type NavGroup } from '../../components/AppShell';
+import { OfferThreadCard, type OfferSummary } from '../../components/OfferThreadCard';
 import { ReconciliationLedger } from '../../components/ReconciliationLedger';
 import { VerificationStrip } from '../../components/VerificationStrip';
 import { apiFetch } from '../../lib/api';
@@ -906,95 +907,22 @@ export function SupplierDiscoverPlantsPage() {
 
 export function SupplierOffersPage() {
   const { user } = useAuth();
-  const qc = useQueryClient();
   const { data: offers = [] } = useQuery({
     queryKey: ['offers'],
-    queryFn: () =>
-      apiFetch<
-        Array<{
-          id: string;
-          listingTitle: string;
-          plantName: string;
-          supplierName: string;
-          initiatedByOrgId: string;
-          version: number;
-          quantityKg: number;
-          commercialModel: string;
-          pricePerKgInr: number;
-          collectionMethod: string;
-          status: string;
-        }>
-      >('/offers'),
-  });
-
-  const action = useMutation({
-    mutationFn: ({ id, op }: { id: string; op: 'accept' | 'reject' | 'withdraw' }) =>
-      apiFetch(`/offers/${id}/${op}`, { method: 'POST' }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['offers'] });
-      qc.invalidateQueries({ queryKey: ['contracts'] });
-    },
+    queryFn: () => apiFetch<OfferSummary[]>('/offers'),
   });
 
   return (
     <SupplierShell title="Offers & negotiation">
       <div className="space-y-3">
-        {offers.map((o) => {
-          const isMine = o.initiatedByOrgId === user?.organizationId;
-          return (
-            <div key={o.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="font-mono-tabular text-[12px] text-[#737373]">
-                    v{o.version} · {o.commercialModel} · {o.collectionMethod}
-                  </div>
-                  <div className="mt-1 text-[16px] font-medium text-[#171717]">
-                    {o.listingTitle} — {o.plantName}
-                  </div>
-                </div>
-                <span className="rounded border border-black/10 bg-[#fafafa] px-2.5 py-0.5 font-mono-tabular text-[12px]">
-                  {o.status}
-                </span>
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-3 text-[13px]">
-                <div className="font-mono-tabular text-[#525252]">
-                  {o.quantityKg.toLocaleString('en-IN')} kg · ₹{o.pricePerKgInr}/kg
-                </div>
-                {o.status === 'PENDING' && (
-                  <div className="flex gap-2">
-                    {isMine ? (
-                      <button
-                        type="button"
-                        onClick={() => action.mutate({ id: o.id, op: 'withdraw' })}
-                        className="h-8 rounded-lg border border-black/10 px-3 text-[12px]"
-                      >
-                        Withdraw
-                      </button>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => action.mutate({ id: o.id, op: 'accept' })}
-                          className="h-8 rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white"
-                        >
-                          Accept &amp; confirm agreement
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => action.mutate({ id: o.id, op: 'reject' })}
-                          className="h-8 rounded-lg border border-[#dc2626]/25 px-3 text-[12px] text-[#dc2626]"
-                        >
-                          Reject
-                        </button>
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
+        {offers.map((o) => (
+          <OfferThreadCard
+            key={o.id}
+            offer={o}
+            currentOrgId={user?.organizationId}
+            counterpartyLabel={o.plantName ?? ''}
+          />
+        ))}
         {offers.length === 0 && (
           <div className="rounded-xl border border-black/[0.08] bg-white p-8 text-center text-[13px] text-[#737373]">
             No offers yet. Match a waste listing to a biogas plant to initiate an offer.
@@ -1394,7 +1322,7 @@ export function SupplierVerificationPage() {
       <div className="rounded-xl border border-black/[0.08] bg-white p-5">
         <h2 className="text-[16px] font-medium text-[#171717]">Verification checks</h2>
         <p className="mt-1 mb-4 text-[13px] text-[#737373]">
-          Documents remain private to your organization and BioSetu verification reviewers.
+          Documents remain private to your organization and WasteInEnergyOut verification reviewers.
         </p>
         <VerificationStrip
           status={data?.org.verificationStatus ?? 'NOT_SUBMITTED'}

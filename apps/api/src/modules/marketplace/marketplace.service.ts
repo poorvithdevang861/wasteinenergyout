@@ -120,8 +120,7 @@ export class MarketplaceService {
     if (!parties) throw new NotFoundException('Listing or plant not found');
     if (
       user.organizationId !== parties.supplier_org_id &&
-      user.organizationId !== parties.plant_org_id &&
-      user.roleKey !== 'PLATFORM_ADMIN'
+      user.organizationId !== parties.plant_org_id
     ) {
       throw new ForbiddenException('Only the listing supplier or target plant can initiate an offer');
     }

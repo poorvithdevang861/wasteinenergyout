@@ -78,8 +78,7 @@ export class LogisticsService {
     if (sc.status !== 'ACTIVE') throw new ConflictException('Supply agreement is not active');
     if (
       sc.supplier_org_id !== user.organizationId &&
-      sc.plant_org_id !== user.organizationId &&
-      user.roleKey !== 'PLATFORM_ADMIN'
+      sc.plant_org_id !== user.organizationId
     ) {
       throw new ForbiddenException('Not authorized to schedule collection for this agreement');
     }
@@ -201,7 +200,7 @@ export class LogisticsService {
 
       const col = colRes.rows[0];
       if (!col) throw new NotFoundException('Collection order not found');
-      if (col.plant_org_id !== user.organizationId && user.roleKey !== 'PLATFORM_ADMIN') {
+      if (col.plant_org_id !== user.organizationId) {
         throw new ForbiddenException('Only the receiving plant can record delivery inspection');
       }
       if (col.status === 'INSPECTED') {

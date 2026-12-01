@@ -25,23 +25,21 @@ B2B organic waste-to-biogas/CBG marketplace connecting waste generators in **Pun
    npm run db:migrate
    npm run db:seed
    ```
-4. Start API and Web dev servers:
+4. Start both API and Web dev servers together with one command:
    ```bash
-   npm run dev:api
-   npm run dev:web
+   npm run dev
    ```
-   - Web UI: `http://localhost:5173`
-   - API Base: `http://localhost:3001/api/v1`
-   - OpenAPI / Swagger Docs: `http://localhost:3001/api/docs`
+   - Web UI: `http://localhost:5180`
+   - API Base: `http://localhost:4100/api/v1`
+   - OpenAPI / Swagger Docs: `http://localhost:4100/api/docs`
 
-## Development Seed Accounts (Dev Only)
+## Development Seed Accounts & Dedicated Workflow Portals
 
 Password for seeded accounts: `BioSetu@2026`
 
-- **Supplier (Wakad Hotel):** `hotel.wakad@biosetu.in`
-- **Plant (Chakan CBG Unit):** `chakan.plant@biosetu.in`
-- **Platform Admin:** `admin@biosetu.in`
-- **Field Operations:** `ops@biosetu.in`
+- **Supplier Workflow** (`/login`, `/register`, `/supplier`): `hotel.wakad@biosetu.in`, `mandi.gultekdi@biosetu.in`, `dairy.talegaon@biosetu.in`
+- **Plant Workflow** (`/plant/login`, `/register/plant`, `/plant`): `chakan.plant@biosetu.in`, `bhosari.plant@biosetu.in`
+- **Admin & Field Ops Workflow** (`/admin/login`, `/admin`): `admin@biosetu.in`, `ops@biosetu.in`
 
 ## Testing & Verification
 

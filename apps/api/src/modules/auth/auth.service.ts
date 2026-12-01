@@ -2,13 +2,14 @@ import crypto from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { queryOne, withTransaction } from '../../db/pool.js';
+import { queryMany, queryOne, withTransaction } from '../../db/pool.js';
 import { AuditService } from '../../common/audit.service.js';
 import { getAccessSecret, getRefreshSecret } from '../../common/auth.guard.js';
 
@@ -196,6 +197,7 @@ export class AuthService {
   async verifyOtp(input: {
     phone: string;
     code: string;
+    portal?: 'SUPPLIER' | 'PLANT' | 'LOGISTICS' | 'PLATFORM';
     fullName?: string;
     orgType?: 'SUPPLIER' | 'PLANT' | 'LOGISTICS';
     organizationName?: string;
@@ -237,12 +239,20 @@ export class AuthService {
     );
 
     if (existingUser) {
-      const membership = await queryOne<{ organization_id: string }>(
-        `SELECT organization_id FROM organization_members WHERE user_id = $1 ORDER BY is_primary DESC LIMIT 1`,
+      const membership = await queryOne<{ organization_id: string; org_type: string }>(
+        `SELECT om.organization_id, o.org_type
+         FROM organization_members om
+         JOIN organizations o ON o.id = om.organization_id
+         WHERE om.user_id = $1 ORDER BY om.is_primary DESC LIMIT 1`,
         [existingUser.id],
       );
       if (!membership) {
         throw new UnauthorizedException('No organization membership found');
+      }
+      if (input.portal && membership.org_type !== input.portal) {
+        throw new ForbiddenException(
+          `This account belongs to the ${membership.org_type} workflow. Please sign in from its dedicated portal.`,
+        );
       }
       await queryOne(`UPDATE users SET phone_verified = TRUE WHERE id = $1`, [existingUser.id]);
       await queryOne(
@@ -359,7 +369,11 @@ export class AuthService {
     return { ...tokens, user: profile };
   }
 
-  async loginWithEmail(email: string, password: string) {
+  async loginWithEmail(
+    email: string,
+    password: string,
+    portal?: 'SUPPLIER' | 'PLANT' | 'LOGISTICS' | 'PLATFORM',
+  ) {
     const user = await queryOne<{
       id: string;
       password_hash: string | null;
@@ -377,8 +391,12 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    const membership = await queryOne<{ organization_id: string; is_suspended: boolean }>(
-      `SELECT om.organization_id, o.is_suspended
+    const membership = await queryOne<{
+      organization_id: string;
+      org_type: string;
+      is_suspended: boolean;
+    }>(
+      `SELECT om.organization_id, o.org_type, o.is_suspended
        FROM organization_members om
        JOIN organizations o ON o.id = om.organization_id
        WHERE om.user_id = $1
@@ -391,6 +409,11 @@ export class AuthService {
     }
     if (membership.is_suspended) {
       throw new UnauthorizedException('Organization account is suspended');
+    }
+    if (portal && membership.org_type !== portal) {
+      throw new ForbiddenException(
+        `This account belongs to the ${membership.org_type} workflow. Please sign in through its dedicated portal.`,
+      );
     }
 
     const tokens = await this.issueTokens(user.id, membership.organization_id);
@@ -475,6 +498,58 @@ export class AuthService {
       ]);
     });
     return { reset: true };
+  }
+
+  async listDemoProfiles(portal?: 'SUPPLIER' | 'PLANT' | 'PLATFORM') {
+    if (process.env.NODE_ENV === 'production') {
+      throw new ForbiddenException('Demo profiles are disabled in production');
+    }
+    return queryMany(
+      `SELECT u.id AS "userId", u.full_name AS "fullName", u.email,
+              o.id AS "organizationId", o.name AS "organizationName",
+              o.org_type AS "orgType", o.city, o.verification_status AS "verificationStatus",
+              r.key AS "roleKey"
+       FROM users u
+       JOIN organization_members om ON om.user_id = u.id
+       JOIN organizations o ON o.id = om.organization_id
+       JOIN roles r ON r.id = om.role_id
+       WHERE u.email IN ('hotel.wakad@biosetu.in', 'chakan.plant@biosetu.in')
+         AND o.is_suspended = FALSE
+         AND ($1::text IS NULL OR o.org_type::text = $1)
+       ORDER BY CASE o.org_type WHEN 'SUPPLIER' THEN 1 ELSE 2 END`,
+      [portal ?? null],
+    );
+  }
+
+  async loginDemoProfile(userId: string, portal: 'SUPPLIER' | 'PLANT' | 'PLATFORM') {
+    if (process.env.NODE_ENV === 'production') {
+      throw new ForbiddenException('Demo login is disabled in production');
+    }
+    const membership = await queryOne<{
+      user_id: string;
+      organization_id: string;
+      org_type: string;
+      is_suspended: boolean;
+    }>(
+      `SELECT u.id AS user_id, o.id AS organization_id, o.org_type, o.is_suspended
+       FROM users u
+       JOIN organization_members om ON om.user_id = u.id
+       JOIN organizations o ON o.id = om.organization_id
+       WHERE u.id = $1 AND u.is_active = TRUE
+       ORDER BY om.is_primary DESC LIMIT 1`,
+      [userId],
+    );
+    if (!membership) throw new UnauthorizedException('Demo profile not found');
+    if (membership.is_suspended) throw new ForbiddenException('Organization is suspended');
+    if (membership.org_type !== portal) {
+      throw new ForbiddenException(
+        `Profile belongs to ${membership.org_type} workflow, not ${portal}`,
+      );
+    }
+
+    const tokens = await this.issueTokens(membership.user_id, membership.organization_id);
+    const profile = await this.getMe(membership.user_id, membership.organization_id);
+    return { ...tokens, user: profile };
   }
 
   async getMe(userId: string, orgId: string) {
