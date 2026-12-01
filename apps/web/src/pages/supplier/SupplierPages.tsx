@@ -12,6 +12,7 @@ import {
   Plus,
   ReceiptIndianRupee,
   Repeat,
+  Scale,
   ShieldCheck,
   Truck,
 } from 'lucide-react';
@@ -38,8 +39,8 @@ const SUPPLIER_NAV: NavGroup[] = [
       { to: '/supplier', label: 'Overview', icon: LayoutDashboard, end: true },
       { to: '/supplier/listings', label: 'My Waste', icon: Package },
       { to: '/supplier/plants', label: 'Find Consumers', icon: MapPin },
-      { to: '/supplier/offers', label: 'Supply Orders', icon: Handshake },
-      { to: '/supplier/collections', label: 'Collections', icon: Truck },
+      { to: '/supplier/offers', label: 'Orders', icon: Handshake },
+      { to: '/supplier/collections', label: 'Pickup', icon: Truck },
       { to: '/supplier/transactions', label: 'Payments', icon: ReceiptIndianRupee },
     ],
   },
@@ -1078,7 +1079,7 @@ export function SupplierDiscoverPlantsPage() {
               to="/supplier/collections"
               className="rounded-md border border-[#15803d]/25 bg-white px-2.5 py-1 text-[12px] font-medium text-[#1e4027] hover:bg-[#fafafa]"
             >
-              Schedule in Collections
+              Schedule in Pickup
             </Link>
           </div>
         </div>
@@ -1268,7 +1269,7 @@ export function SupplierOffersPage() {
   }
 
   return (
-    <SupplierShell title="Supply orders & requests">
+    <SupplierShell title="Orders">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/[0.08] bg-white p-2">
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -1307,7 +1308,7 @@ export function SupplierOffersPage() {
               fillOpacity={activeTab === 'orders' ? 0.25 : 0}
               strokeWidth={activeTab === 'orders' ? 2 : 1.5}
             />
-            Active supply orders ({contracts.length})
+            Active orders ({contracts.length})
           </button>
         </div>
         <div className="flex items-center gap-3 px-2">
@@ -1321,7 +1322,7 @@ export function SupplierOffersPage() {
             to="/supplier/collections"
             className="text-[12px] font-medium text-[#2f5d3a] hover:underline"
           >
-            Go to Collections
+            Go to Pickup
           </Link>
         </div>
       </div>
@@ -1474,12 +1475,17 @@ export function SupplierCollectionsPage() {
           collectionMethod: string;
           assignedPartyName: string;
           vehicleNumber: string | null;
+          driverPhone: string | null;
           declaredKg: number;
           pickupKg: number | null;
+          pickupConfirmedAt: string | null;
           receivingKg: number | null;
+          deliveredAt: string | null;
+          weighbridgeSlipRef: string | null;
           acceptedKg: number | null;
           rejectedKg: number | null;
           physicalDiscrepancyKg: number | null;
+          inspectionOutcome: string | null;
           rejectionReason: string | null;
           status: string;
         }>
@@ -1574,7 +1580,7 @@ export function SupplierCollectionsPage() {
   const visiblePickups = pickupTab === 'active' ? activePickups : completedPickups;
 
   return (
-    <SupplierShell title="Collections & pickups">
+    <SupplierShell title="Pickup">
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex rounded-lg border border-black/[0.08] bg-white p-1">
@@ -1716,25 +1722,44 @@ export function SupplierCollectionsPage() {
         )}
 
         {/* Selected tab list */}
-        <div className="space-y-3">
-          {visiblePickups.map((c) =>
-            pickupTab === 'active' ? (
+        <div key={pickupTab} className="animate-tab-panel space-y-3">
+          {visiblePickups.map((c) => {
+            const fmtDateTime = (iso: string | null) =>
+              iso
+                ? new Date(iso).toLocaleString('en-IN', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })
+                : null;
+
+            return pickupTab === 'active' ? (
               <div key={c.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="font-mono-tabular text-[12px] text-[#737373]">
-                      {c.orderNumber} · {new Date(c.scheduledDate).toLocaleDateString('en-IN')} ·{' '}
-                      {c.declaredKg.toLocaleString('en-IN')} kg estimated
+                      {c.orderNumber} · {c.contractNumber} · {c.categoryName}
                     </div>
-                    <div className="mt-1 text-[16px] font-medium text-[#171717]">
-                      {c.plantName} · {c.categoryName}
-                    </div>
-                    <div className="mt-0.5 text-[12px] text-[#525252]">
-                      {COLLECTION_LABELS[c.collectionMethod] ?? c.collectionMethod} · {c.assignedPartyName}
-                    </div>
+                    <h3 className="mt-1 text-[16px] font-medium text-[#171717]">{c.plantName}</h3>
                   </div>
                   <span className="rounded border border-[#2f5d3a]/25 bg-[#edf4ef] px-2.5 py-0.5 font-mono-tabular text-[12px] text-[#1e4027]">
                     {COLLECTION_STATUS_LABELS[c.status] ?? c.status}
+                  </span>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-[#fafafa] px-3 py-2.5 text-[12px] text-[#525252]">
+                  <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[#171717]">
+                    <Clock className="h-3.5 w-3.5 text-[#737373]" strokeWidth={1.5} />
+                    {fmtDateTime(c.scheduledDate)}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Truck className="h-3.5 w-3.5 text-[#737373]" strokeWidth={1.5} />
+                    {COLLECTION_LABELS[c.collectionMethod] ?? c.collectionMethod} · {c.assignedPartyName}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-mono-tabular">
+                    <Scale className="h-3.5 w-3.5 text-[#737373]" strokeWidth={1.5} />
+                    {c.pickupKg !== null
+                      ? `${c.pickupKg.toLocaleString('en-IN')} kg confirmed`
+                      : `${c.declaredKg.toLocaleString('en-IN')} kg est.`}
                   </span>
                 </div>
 
@@ -1764,7 +1789,7 @@ export function SupplierCollectionsPage() {
                     </div>
                   ) : (
                     <div className="font-mono-tabular text-[12px] text-[#525252]">
-                      Gate pickup confirmed: {c.pickupKg ?? c.declaredKg} kg
+                      Gate pickup confirmed: {(c.pickupKg ?? c.declaredKg).toLocaleString('en-IN')} kg
                     </div>
                   )}
 
@@ -1800,11 +1825,9 @@ export function SupplierCollectionsPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="font-mono-tabular text-[12px] text-[#737373]">
-                      {c.orderNumber} · {new Date(c.scheduledDate).toLocaleDateString('en-IN')}
+                      {c.orderNumber} · {c.contractNumber} · {c.categoryName}
                     </div>
-                    <div className="mt-1 text-[16px] font-medium text-[#171717]">
-                      {c.plantName} · {c.categoryName}
-                    </div>
+                    <h3 className="mt-1 text-[16px] font-medium text-[#171717]">{c.plantName}</h3>
                   </div>
                   <div className="flex items-center gap-3">
                     <Link
@@ -1817,6 +1840,24 @@ export function SupplierCollectionsPage() {
                       {COLLECTION_STATUS_LABELS[c.status] ?? c.status}
                     </span>
                   </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-[#fafafa] px-3 py-2.5 text-[12px] text-[#525252]">
+                  <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[#171717]">
+                    <Clock className="h-3.5 w-3.5 text-[#737373]" strokeWidth={1.5} />
+                    {fmtDateTime(c.scheduledDate)}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-mono-tabular">
+                    <Scale className="h-3.5 w-3.5 text-[#737373]" strokeWidth={1.5} />
+                    {(c.acceptedKg ?? c.pickupKg ?? c.declaredKg).toLocaleString('en-IN')} kg{' '}
+                    {c.acceptedKg !== null ? 'accepted' : 'logged'}
+                  </span>
+                  {c.deliveredAt && (
+                    <span className="inline-flex items-center gap-1.5 font-mono-tabular">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#2f5d3a]" strokeWidth={1.5} />
+                      {fmtDateTime(c.deliveredAt)}
+                    </span>
+                  )}
                 </div>
 
                 {c.status === 'INSPECTED' && c.receivingKg !== null && (
@@ -1837,8 +1878,8 @@ export function SupplierCollectionsPage() {
                   </div>
                 )}
               </div>
-            ),
-          )}
+            );
+          })}
 
           {visiblePickups.length === 0 && (
             <div className="rounded-xl border border-black/[0.08] bg-white p-8 text-center text-[13px] text-[#737373]">

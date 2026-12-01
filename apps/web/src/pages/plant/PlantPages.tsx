@@ -11,6 +11,7 @@ import {
   Search,
   Truck,
 } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AppShell, type NavGroup } from '../../components/AppShell';
 import {
   PlantEnergyInfographic,
@@ -29,7 +30,7 @@ const PLANT_NAV: NavGroup[] = [
       { to: '/plant', label: 'Overview', icon: LayoutDashboard, end: true },
       { to: '/plant/profile', label: 'Plant Profile', icon: Factory },
       { to: '/plant/suppliers', label: 'Find Waste Providers', icon: Search },
-      { to: '/plant/offers', label: 'Supply Orders', icon: Handshake },
+      { to: '/plant/offers', label: 'Orders', icon: Handshake },
     ],
   },
   {
@@ -819,8 +820,9 @@ export function PlantDiscoverSuppliersPage() {
 export function PlantOffersAgreementsPage(props?: { tab?: 'offers' | 'agreements' }) {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'pending' | 'orders'>(
-    props?.tab === 'agreements' ? 'orders' : 'pending',
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<'pending' | 'orders'>(() =>
+    searchParams.get('tab') === 'orders' || props?.tab === 'agreements' ? 'orders' : 'pending',
   );
 
   const { data: offers = [] } = useQuery({
@@ -886,46 +888,54 @@ export function PlantOffersAgreementsPage(props?: { tab?: 'offers' | 'agreements
   const openOffers = offers.filter((o) => o.status === 'PENDING' || o.status === 'COUNTERED');
 
   return (
-    <PlantShell title="Supply orders & incoming requests">
-      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-black/[0.08] bg-white p-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab('pending')}
-          className={`group inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[13px] font-medium transition-ui ${
-            activeTab === 'pending'
-              ? 'bg-[#2f5d3a] text-white'
-              : 'text-[#525252] hover:bg-[#f4f4f5]'
-          }`}
-        >
-          <Clock
-            className={`h-3.5 w-3.5 transition-transform duration-150 ${
-              activeTab === 'pending' ? 'animate-icon-pop' : 'group-hover:scale-105'
+    <PlantShell title="Orders">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-black/[0.08] bg-white p-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('pending')}
+            className={`group inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[13px] font-medium transition-ui ${
+              activeTab === 'pending'
+                ? 'bg-[#2f5d3a] text-white'
+                : 'text-[#525252] hover:bg-[#f4f4f5]'
             }`}
-            fill={activeTab === 'pending' ? 'currentColor' : 'none'}
-            fillOpacity={activeTab === 'pending' ? 0.25 : 0}
-            strokeWidth={activeTab === 'pending' ? 2 : 1.5}
-          />
-          Pending requests ({openOffers.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('orders')}
-          className={`group inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[13px] font-medium transition-ui ${
-            activeTab === 'orders'
-              ? 'bg-[#2f5d3a] text-white'
-              : 'text-[#525252] hover:bg-[#f4f4f5]'
-          }`}
-        >
-          <Handshake
-            className={`h-3.5 w-3.5 transition-transform duration-150 ${
-              activeTab === 'orders' ? 'animate-icon-pop' : 'group-hover:scale-105'
+          >
+            <Clock
+              className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                activeTab === 'pending' ? 'animate-icon-pop' : 'group-hover:scale-105'
+              }`}
+              fill={activeTab === 'pending' ? 'currentColor' : 'none'}
+              fillOpacity={activeTab === 'pending' ? 0.25 : 0}
+              strokeWidth={activeTab === 'pending' ? 2 : 1.5}
+            />
+            Pending requests ({openOffers.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('orders')}
+            className={`group inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[13px] font-medium transition-ui ${
+              activeTab === 'orders'
+                ? 'bg-[#2f5d3a] text-white'
+                : 'text-[#525252] hover:bg-[#f4f4f5]'
             }`}
-            fill={activeTab === 'orders' ? 'currentColor' : 'none'}
-            fillOpacity={activeTab === 'orders' ? 0.25 : 0}
-            strokeWidth={activeTab === 'orders' ? 2 : 1.5}
-          />
-          Active supply orders ({contracts.length})
-        </button>
+          >
+            <Handshake
+              className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                activeTab === 'orders' ? 'animate-icon-pop' : 'group-hover:scale-105'
+              }`}
+              fill={activeTab === 'orders' ? 'currentColor' : 'none'}
+              fillOpacity={activeTab === 'orders' ? 0.25 : 0}
+              strokeWidth={activeTab === 'orders' ? 2 : 1.5}
+            />
+            Active orders ({contracts.length})
+          </button>
+        </div>
+        <Link
+          to="/plant/collections"
+          className="px-2 text-[12px] font-medium text-[#2f5d3a] hover:underline"
+        >
+          Go to Incoming &amp; Weight Check →
+        </Link>
       </div>
 
       {activeTab === 'pending' ? (
@@ -969,10 +979,24 @@ export function PlantOffersAgreementsPage(props?: { tab?: 'offers' | 'agreements
                     {c.pricePerKgInr}/kg
                   </span>
                   {bookedCol ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-[#2f5d3a]/25 bg-[#edf4ef] px-2.5 py-1 font-mono-tabular text-[12px] text-[#1e4027]">
-                      <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                      {PLANT_STATUS_LABELS[bookedCol.status] ?? bookedCol.status}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-[#2f5d3a]/25 bg-[#edf4ef] px-2.5 py-1 font-mono-tabular text-[12px] text-[#1e4027]">
+                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        {PLANT_STATUS_LABELS[bookedCol.status] ?? bookedCol.status}
+                      </span>
+                      <Link
+                        to={
+                          bookedCol.status === 'INSPECTED'
+                            ? `/plant/collections?tab=completed&collectionId=${bookedCol.id}`
+                            : `/plant/collections?collectionId=${bookedCol.id}`
+                        }
+                        className="inline-flex h-8 items-center rounded-lg bg-[#2f5d3a] px-3 text-[12px] font-medium text-white hover:bg-[#254b2e]"
+                      >
+                        {bookedCol.status === 'INSPECTED'
+                          ? 'View weight check →'
+                          : 'Log arrival weight →'}
+                      </Link>
+                    </div>
                   ) : (
                     <button
                       type="button"
@@ -1000,12 +1024,15 @@ export function PlantOffersAgreementsPage(props?: { tab?: 'offers' | 'agreements
 
 export function PlantDeliveriesInspectionPage() {
   const qc = useQueryClient();
+  const [searchParams] = useSearchParams();
   const { data: collections = [] } = useQuery({
     queryKey: ['collections'],
     queryFn: () =>
       apiFetch<
         Array<{
           id: string;
+          contractId: string;
+          contractNumber: string;
           orderNumber: string;
           supplierName: string;
           categoryName: string;
@@ -1020,7 +1047,15 @@ export function PlantDeliveriesInspectionPage() {
       >('/collections'),
   });
 
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const { data: contracts = [] } = useQuery({
+    queryKey: ['contracts'],
+    queryFn: () =>
+      apiFetch<Array<{ id: string; contractNumber: string; status: string }>>('/contracts'),
+  });
+
+  const [activeId, setActiveId] = useState<string | null>(
+    () => searchParams.get('collectionId') ?? null,
+  );
   const [receivingKg, setReceivingKg] = useState('980');
   const [acceptedKg, setAcceptedKg] = useState('900');
   const [rejectedKg, setRejectedKg] = useState('80');
@@ -1052,8 +1087,14 @@ export function PlantDeliveriesInspectionPage() {
 
   const pendingChecks = collections.filter((c) => c.status !== 'INSPECTED' && c.status !== 'CANCELLED');
   const completedChecks = collections.filter((c) => c.status === 'INSPECTED');
-  const [checkTab, setCheckTab] = useState<'pending' | 'completed'>('pending');
+  const [checkTab, setCheckTab] = useState<'pending' | 'completed'>(() =>
+    searchParams.get('tab') === 'completed' ? 'completed' : 'pending',
+  );
   const visibleChecks = checkTab === 'pending' ? pendingChecks : completedChecks;
+  const scheduledContractIds = new Set(collections.map((c) => c.contractId));
+  const unscheduledOrdersCount = contracts.filter(
+    (c) => c.status === 'ACTIVE' && !scheduledContractIds.has(c.id),
+  ).length;
 
   const renderCollectionCard = (c: (typeof collections)[number]) => (
     <div key={c.id} className="rounded-xl border border-black/[0.08] bg-white p-5">
@@ -1169,7 +1210,23 @@ export function PlantDeliveriesInspectionPage() {
   return (
     <PlantShell title="Incoming pickups & weight check">
       <div className="space-y-5">
-        <div className="inline-flex rounded-lg border border-black/[0.08] bg-white p-1">
+        {unscheduledOrdersCount > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2f5d3a]/20 bg-[#edf4ef]/70 px-4 py-3 text-[13px] text-[#1e4027]">
+            <span>
+              {unscheduledOrdersCount} active{' '}
+              {unscheduledOrdersCount === 1 ? 'order needs' : 'orders need'} an incoming pickup scheduled before arrival weight check.
+            </span>
+            <Link
+              to="/plant/offers?tab=orders"
+              className="rounded-lg bg-[#2f5d3a] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#254b2e]"
+            >
+              Schedule in Orders →
+            </Link>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex rounded-lg border border-black/[0.08] bg-white p-1">
           <button
             type="button"
             onClick={() => setCheckTab('pending')}
@@ -1208,6 +1265,13 @@ export function PlantDeliveriesInspectionPage() {
             />
             Checked &amp; accepted loads ({completedChecks.length})
           </button>
+          </div>
+          <Link
+            to="/plant/offers?tab=orders"
+            className="text-[12px] font-medium text-[#2f5d3a] hover:underline"
+          >
+            Back to Orders →
+          </Link>
         </div>
 
         <div key={checkTab} className="animate-tab-panel space-y-3">

@@ -258,6 +258,7 @@ describe('WasteInEnergyOut Frontend Craft & Components', () => {
     ).toBeInTheDocument();
 
     const continueButtons = screen.getAllByRole('button', { name: /Continue to List Waste/i });
+    expect(continueButtons).toHaveLength(1);
     expect(continueButtons.length).toBeGreaterThanOrEqual(1);
     fireEvent.click(continueButtons[0]);
 
@@ -293,7 +294,7 @@ describe('WasteInEnergyOut Frontend Craft & Components', () => {
 
     const links = screen.getAllByRole('link').map((el) => el.textContent);
     const matchIdx = links.indexOf('Find Consumers');
-    const colIdx = links.indexOf('Collections');
+    const colIdx = links.indexOf('Pickup');
     expect(matchIdx).toBeGreaterThan(-1);
     expect(colIdx).toBeGreaterThan(matchIdx);
   });
@@ -315,8 +316,8 @@ describe('WasteInEnergyOut Frontend Craft & Components', () => {
     expect(dealsRender.container.textContent?.toLowerCase()).not.toContain('weighbridge');
     expect(screen.queryByText('How requests become confirmed deals')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Pending requests/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Active supply orders/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Supply Orders' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Active orders/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Orders' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /1\.\s*Post waste/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Offers' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Agreements' })).not.toBeInTheDocument();
@@ -371,7 +372,7 @@ describe('WasteInEnergyOut Frontend Craft & Components', () => {
 
     expect(plantColRender.container.textContent).not.toContain('!');
     expect(screen.getByRole('link', { name: 'Plant Profile' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Supply Orders' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Orders' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Incoming & Weight Check' })).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Awaiting arrival & weight check/ }),

@@ -14,31 +14,37 @@ import {
 const PREPARATION_STEPS = [
   {
     num: '01',
+    title: 'Separate organics',
     text: 'Separate food waste, fruit peels, vegetable scraps and other organic material.',
     icon: Leaf,
   },
   {
     num: '02',
+    title: 'Keep dry waste out',
     text: 'Keep plastic, glass, metal, cardboard, packaging and other dry waste separate.',
     icon: PackageX,
   },
   {
     num: '03',
+    title: 'Avoid contaminants',
     text: 'Avoid mixing chemicals, sanitary waste and other unsuitable contaminants.',
     icon: ShieldAlert,
   },
   {
     num: '04',
+    title: 'Estimate weight',
     text: 'Estimate or weigh the organic waste quantity in kilograms.',
     icon: Scale,
   },
   {
     num: '05',
+    title: 'Store covered',
     text: 'Store organic waste in a suitable covered container.',
     icon: Archive,
   },
   {
     num: '06',
+    title: 'Disclose notes',
     text: 'Disclose any known contamination or special handling requirements.',
     icon: FileText,
   },
@@ -66,23 +72,13 @@ export function WastePreparationGuide({ onContinue }: { onContinue: () => void }
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-black/[0.08] bg-white p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="text-[18px] font-medium text-[#171717]">
-              Organic Waste Preparation Guide
-            </h2>
-            <p className="mt-1 text-[13px] text-[#525252]">
-              Follow these simple steps before listing your batch. No checklist or proof upload is required to continue.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onContinue}
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#2f5d3a] px-4 text-[13px] font-medium text-white transition-ui hover:bg-[#254b2e]"
-          >
-            <span>Continue to List Waste</span>
-            <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-          </button>
+        <div>
+          <h2 className="text-[19px] font-medium text-[#171717]">
+            Organic Waste Preparation Guide
+          </h2>
+          <p className="mt-1 text-[13px] text-[#525252]">
+            Follow these simple steps before listing your batch. No checklist or proof upload is required to continue.
+          </p>
         </div>
 
         {/* 6 clear numbered steps */}
@@ -94,13 +90,18 @@ export function WastePreparationGuide({ onContinue }: { onContinue: () => void }
                 key={item.num}
                 className="rounded-xl border border-black/[0.07] bg-[#fafafa] p-4"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-tabular text-[12px] font-medium text-[#2f5d3a]">
-                    Step {item.num}
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#edf4ef] text-[#2f5d3a]">
+                    <Icon className="h-4 w-4" strokeWidth={1.5} />
                   </span>
-                  <Icon className="h-4 w-4 text-[#525252]" strokeWidth={1.5} />
+                  <div>
+                    <div className="font-mono-tabular text-[11px] font-medium text-[#2f5d3a]">
+                      Step {item.num}
+                    </div>
+                    <div className="text-[13px] font-medium text-[#171717]">{item.title}</div>
+                  </div>
                 </div>
-                <p className="mt-2 text-[13px] leading-5 text-[#171717]">{item.text}</p>
+                <p className="mt-2.5 text-[13px] leading-5 text-[#525252]">{item.text}</p>
               </div>
             );
           })}
@@ -158,7 +159,10 @@ export function WastePreparationGuide({ onContinue }: { onContinue: () => void }
           </div>
         </div>
 
-        <div className="mt-5 flex justify-end">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-4">
+          <span className="text-[12px] text-[#737373]">
+            You can revisit this guide anytime from the Preparation guide link on My waste.
+          </span>
           <button
             type="button"
             onClick={onContinue}
