@@ -1,0 +1,122 @@
+-- 0001_extensions_and_enums.sql
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'postgis') THEN
+    CREATE EXTENSION IF NOT EXISTS postgis;
+  END IF;
+END $$;
+
+DO $$ BEGIN
+  CREATE TYPE org_type AS ENUM ('SUPPLIER', 'PLANT', 'LOGISTICS', 'PLATFORM');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE verification_status AS ENUM (
+    'NOT_SUBMITTED',
+    'PENDING',
+    'UNDER_REVIEW',
+    'VERIFIED',
+    'REJECTED',
+    'SUSPENDED'
+  );
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE badge_type AS ENUM (
+    'CONTACT_VERIFIED',
+    'BUSINESS_VERIFIED',
+    'LOCATION_VERIFIED',
+    'DOCUMENTS_REVIEWED',
+    'REGULATORY_REVIEWED'
+  );
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE commercial_model AS ENUM ('PAID_SUPPLY', 'FREE_SUPPLY', 'DISPOSAL_FEE');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE listing_commercial_pref AS ENUM (
+    'PAID_SUPPLY',
+    'FREE_SUPPLY',
+    'DISPOSAL_FEE',
+    'OPEN_TO_NEGOTIATION'
+  );
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE collection_method AS ENUM (
+    'PLANT_PICKUP',
+    'SUPPLIER_DELIVERY',
+    'THIRD_PARTY_LOGISTICS'
+  );
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE frequency_type AS ENUM ('ONE_TIME', 'DAILY', 'TWICE_WEEKLY', 'WEEKLY', 'MONTHLY');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE offer_status AS ENUM ('PENDING', 'COUNTERED', 'ACCEPTED', 'REJECTED', 'WITHDRAWN', 'EXPIRED');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE contract_status AS ENUM ('ACTIVE', 'PAUSED', 'COMPLETED', 'CANCELLED');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE collection_status AS ENUM (
+    'SCHEDULED',
+    'ASSIGNED',
+    'PICKED_UP',
+    'IN_TRANSIT',
+    'DELIVERED',
+    'INSPECTED',
+    'CANCELLED'
+  );
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE inspection_outcome AS ENUM ('ACCEPTED', 'PARTIALLY_ACCEPTED', 'REJECTED');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE payment_status AS ENUM ('PENDING', 'PARTIAL', 'SETTLED', 'WAIVED');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE dispute_category AS ENUM (
+    'QUANTITY_DISCREPANCY',
+    'QUALITY_REJECTION',
+    'MISSED_COLLECTION',
+    'PAYMENT_SETTLEMENT',
+    'INCORRECT_LISTING',
+    'TRANSPORTATION_ISSUE',
+    'CONTRACT_DISAGREEMENT'
+  );
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE dispute_status AS ENUM (
+    'OPEN',
+    'UNDER_REVIEW',
+    'WAITING_FOR_RESPONSE',
+    'RESOLVED',
+    'CLOSED'
+  );
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE TYPE lead_status AS ENUM (
+    'NEW',
+    'CONTACTED',
+    'INTERESTED',
+    'QUALIFIED',
+    'ONBOARDING',
+    'CONVERTED',
+    'NOT_INTERESTED'
+  );
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;

@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import {
+  computeFinancialSettlement,
+  computeQuantityReconciliation,
+  haversineDistanceKm,
+} from './calculations.js';
+
+describe('computeQuantityReconciliation', () => {
+  it('separates physical transit discrepancy from quality rejection (PRD 7.4 example)', () => {
+    const res = computeQuantityReconciliation({
+      declaredKg: 1000,
+      pickupKg: 990,
+      receivingKg: 980,
+      acceptedKg: 900,
+      rejectedKg: 80,
+    });
+    expect(res.physicalDiscrepancyKg).toBe(20);
+    expect(res.acceptedKg).toBe(900);
+    expect(res.rejectedKg).toBe(80);
+    expect(res.outcome).toBe('PARTIALLY_ACCEPTED');
+  });
+
+  it('rejects mismatched accepted + rejected vs receiving weight', () => {
+    expect(() =>
+      computeQuantityReconciliation({
+        declaredKg: 1000,
+        pickupKg: 990,
+        receivingKg: 980,
+        acceptedKg: 950,
+        rejectedKg: 10,
+      }),
+    ).toThrow();
+  });
+});
+
+describe('computeFinancialSettlement', () => {
+  it('computes PAID_SUPPLY with plant-paid transport and 0% pilot fee', () => {
+    const res = computeFinancialSettlement({
+      acceptedKg: 900,
+      commercialModel: 'PAID_SUPPLY',
+      pricePerKgInr: 2.5,
+      transportFeeInr: 600,
+      transportPaidBy: 'PLANT',
+      platformFeeBps: 0,
+    });
+    expect(res.materialAmountInr).toBe(2250);
+    expect(res.disposalFeeAmountInr).toBe(0);
+    expect(res.transportChargeToPlantInr).toBe(600);
+    expect(res.netSupplierAmountInr).toBe(2250);
+  });
+
+  it('computes DISPOSAL_FEE payable by supplier', () => {
+    const res = computeFinancialSettlement({
+      acceptedKg: 500,
+      commercialModel: 'DISPOSAL_FEE',
+      pricePerKgInr: 1.5,
+      transportFeeInr: 300,
+      transportPaidBy: 'SUPPLIER',
+      platformFeeBps: 0,
+    });
+    expect(res.disposalFeeAmountInr).toBe(750);
+    expect(res.netSupplierAmountInr).toBe(-1050);
+  });
+});
+
+describe('haversineDistanceKm', () => {
+  it('measures Wakad to Chakan corridor around 18-24 km', () => {
+    const dist = haversineDistanceKm(18.5987, 73.761, 18.7606, 73.8636);
+    expect(dist).toBeGreaterThan(15);
+    expect(dist).toBeLessThan(26);
+  });
+});

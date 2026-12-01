@@ -1,0 +1,260 @@
+import 'reflect-metadata';
+import { INestApplication } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AppModule } from './app.module.js';
+import { pool } from './db/pool.js';
+import { runSeed } from './db/seed.js';
+
+describe('BioSetu API End-to-End Integration', () => {
+  let app: INestApplication;
+  let supplierToken = '';
+  let plantToken = '';
+  let adminToken = '';
+  let listingId = '';
+  let plantProfileId = '';
+  let offerId = '';
+  let counterOfferId = '';
+  let contractId = '';
+  let collectionId = '';
+  let categoryId = '';
+
+  beforeAll(async () => {
+    await runSeed();
+    app = await NestFactory.create(AppModule, { logger: false });
+    app.setGlobalPrefix('api/v1');
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await pool.end();
+  });
+
+  it('logs in seeded supplier, plant, and admin accounts and enforces RBAC', async () => {
+    const supLogin = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: 'hotel.wakad@biosetu.in', password: 'BioSetu@2026' })
+      .expect(201);
+    supplierToken = supLogin.body.accessToken;
+    expect(supLogin.body.user.orgType).toBe('SUPPLIER');
+
+    const plantLogin = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: 'chakan.plant@biosetu.in', password: 'BioSetu@2026' })
+      .expect(201);
+    plantToken = plantLogin.body.accessToken;
+    expect(plantLogin.body.user.orgType).toBe('PLANT');
+
+    const adminLogin = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: 'admin@biosetu.in', password: 'BioSetu@2026' })
+      .expect(201);
+    adminToken = adminLogin.body.accessToken;
+
+    // Supplier cannot access admin KPIs
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/analytics/kpis')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(403);
+  });
+
+  it('creates a waste listing and discovers deterministic plant matches with reasons', async () => {
+    const cats = await request(app.getHttpServer())
+      .get('/api/v1/feedstock-categories')
+      .expect(200);
+    const foodCat = cats.body.find((c: { slug: string }) => c.slug === 'food-waste');
+    categoryId = foodCat.id;
+
+    const created = await request(app.getHttpServer())
+      .post('/api/v1/supplier/listings')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .send({
+        title: 'Integration Test Banquet Kitchen Batch — Wakad',
+        categoryId,
+        quantityKg: 1000,
+        frequency: 'DAILY',
+        availableFrom: '2026-12-01',
+        availableUntil: '2026-12-30',
+        sourceDescription: 'Segregated cooked and prep organic kitchen waste',
+        storageConditions: 'Covered 120L bins',
+        knownContamination: 'None declared',
+        commercialPreference: 'PAID_SUPPLY',
+        expectedPricePerKgInr: 1.5,
+        collectionPreference: 'PLANT_PICKUP',
+        motivation: 'RELIABLE_COLLECTION',
+        locality: 'Wakad',
+        city: 'PCMC',
+        latitude: 18.5987,
+        longitude: 73.761,
+      })
+      .expect(201);
+
+    listingId = created.body.id;
+
+    const discover = await request(app.getHttpServer())
+      .get(`/api/v1/discover/plants/${listingId}`)
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(200);
+
+    expect(discover.body.matches.length).toBeGreaterThanOrEqual(1);
+    expect(discover.body.matches[0].reasons.length).toBeGreaterThanOrEqual(3);
+    plantProfileId = discover.body.matches[0].plantProfileId;
+  });
+
+  it('runs offer -> counteroffer -> idempotent accept -> collection -> inspection reconciliation', async () => {
+    const offerRes = await request(app.getHttpServer())
+      .post('/api/v1/offers')
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .set('Idempotency-Key', `offer-test-${listingId}`)
+      .send({
+        listingId,
+        plantId: plantProfileId,
+        quantityKg: 1000,
+        frequency: 'DAILY',
+        commercialModel: 'PAID_SUPPLY',
+        pricePerKgInr: 2.0,
+        collectionMethod: 'PLANT_PICKUP',
+        transportFeeInr: 500,
+        transportPaidBy: 'PLANT',
+        contractDurationDays: 30,
+        quantityTolerancePct: 10,
+        qualityRequirements: 'Less than 3% inert material',
+        cancellationConditions: '24h notice',
+        validHours: 48,
+      })
+      .expect(201);
+    offerId = offerRes.body.id;
+
+    // Plant counters at 1.80 INR/kg
+    const counterRes = await request(app.getHttpServer())
+      .post(`/api/v1/offers/${offerId}/counter`)
+      .set('Authorization', `Bearer ${plantToken}`)
+      .send({
+        quantityKg: 1000,
+        frequency: 'DAILY',
+        commercialModel: 'PAID_SUPPLY',
+        pricePerKgInr: 1.8,
+        collectionMethod: 'PLANT_PICKUP',
+        transportFeeInr: 500,
+        transportPaidBy: 'PLANT',
+        contractDurationDays: 30,
+        quantityTolerancePct: 10,
+        qualityRequirements: 'Less than 3% inert material',
+        cancellationConditions: '24h notice',
+        validHours: 48,
+      })
+      .expect(201);
+    counterOfferId = counterRes.body.id;
+
+    // Supplier accepts counteroffer twice -> second call is idempotent
+    const accept1 = await request(app.getHttpServer())
+      .post(`/api/v1/offers/${counterOfferId}/accept`)
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(201);
+    contractId = accept1.body.id;
+
+    const accept2 = await request(app.getHttpServer())
+      .post(`/api/v1/offers/${counterOfferId}/accept`)
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .expect(201);
+    expect(accept2.body.id).toBe(contractId);
+
+    // Schedule collection
+    const colRes = await request(app.getHttpServer())
+      .post('/api/v1/collections')
+      .set('Authorization', `Bearer ${plantToken}`)
+      .send({
+        contractId,
+        scheduledDate: '2026-12-02T08:00:00Z',
+        declaredKg: 1000,
+        collectionMethod: 'PLANT_PICKUP',
+        assignedPartyName: 'Sahyadri Fleet Tempo',
+        vehicleNumber: 'MH-14-AB-1024',
+      })
+      .expect(201);
+    collectionId = colRes.body.id;
+
+    // Confirm pickup at 990 kg
+    await request(app.getHttpServer())
+      .post(`/api/v1/collections/${collectionId}/pickup-confirm`)
+      .set('Authorization', `Bearer ${supplierToken}`)
+      .send({ pickupKg: 990 })
+      .expect(201);
+
+    // Inspect at plant: 980 received, 900 accepted, 80 rejected -> 20 discrepancy
+    const inspectRes = await request(app.getHttpServer())
+      .post(`/api/v1/collections/${collectionId}/inspect`)
+      .set('Authorization', `Bearer ${plantToken}`)
+      .send({
+        receivingKg: 980,
+        acceptedKg: 900,
+        rejectedKg: 80,
+        rejectionReason: '80 kg packaging residue',
+        weighbridgeSlipRef: 'WB-TEST-001',
+      })
+      .expect(201);
+
+    expect(inspectRes.body.reconciliation.physicalDiscrepancyKg).toBe(20);
+    expect(inspectRes.body.settlement.materialAmountInr).toBe(1620);
+    expect(inspectRes.body.settlement.netSupplierAmountInr).toBe(1620);
+
+    // Re-inspecting finalized collection is blocked
+    await request(app.getHttpServer())
+      .post(`/api/v1/collections/${collectionId}/inspect`)
+      .set('Authorization', `Bearer ${plantToken}`)
+      .send({
+        receivingKg: 980,
+        acceptedKg: 980,
+        rejectedKg: 0,
+      })
+      .expect(409);
+
+    // Database trigger prevents mutating inventory_transactions
+    await expect(
+      pool.query(`UPDATE inventory_transactions SET quantity_delta_kg = 9999`),
+    ).rejects.toThrow(/append-only/);
+  });
+
+  it('supports OTP auth, callback lead creation, and admin KPIs', async () => {
+    const uniquePhone = `+919822${String(Date.now()).slice(-6)}`;
+    const otpReq = await request(app.getHttpServer())
+      .post('/api/v1/auth/otp/request')
+      .send({ phone: uniquePhone, purpose: 'REGISTER' })
+      .expect(201);
+    expect(otpReq.body.devCode).toHaveLength(6);
+
+    const otpVerify = await request(app.getHttpServer())
+      .post('/api/v1/auth/otp/verify')
+      .send({
+        phone: uniquePhone,
+        code: otpReq.body.devCode,
+        fullName: 'Kiran Bhosale',
+        orgType: 'SUPPLIER',
+        organizationName: 'Bhosale Canteen Services',
+        businessType: 'COMMERCIAL_KITCHEN',
+        city: 'Pune',
+      })
+      .expect(201);
+    expect(otpVerify.body.accessToken).toBeTruthy();
+
+    await request(app.getHttpServer())
+      .post('/api/v1/public/callbacks')
+      .send({
+        businessName: 'Pimpri Fruit Traders',
+        contactPerson: 'Amol Kale',
+        phone: '+919822077665',
+        location: 'Pimpri, PCMC',
+        estimatedDailyKg: 600,
+      })
+      .expect(201);
+
+    const kpis = await request(app.getHttpServer())
+      .get('/api/v1/admin/analytics/kpis')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    expect(kpis.body.kpis.northStarAcceptedKg).toBeGreaterThanOrEqual(1800);
+  });
+});

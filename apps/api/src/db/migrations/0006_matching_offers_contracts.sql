@@ -1,0 +1,70 @@
+-- 0006_matching_offers_contracts.sql
+CREATE TABLE IF NOT EXISTS supplier_matches (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  listing_id UUID NOT NULL REFERENCES waste_listings(id) ON DELETE CASCADE,
+  plant_profile_id UUID NOT NULL REFERENCES plant_profiles(id) ON DELETE CASCADE,
+  procurement_requirement_id UUID REFERENCES procurement_requirements(id) ON DELETE SET NULL,
+  distance_km NUMERIC(8, 2) NOT NULL,
+  score NUMERIC(6, 2) NOT NULL,
+  reasons JSONB NOT NULL,
+  computed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (listing_id, plant_profile_id)
+);
+
+CREATE TABLE IF NOT EXISTS procurement_offers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  thread_id UUID NOT NULL,
+  parent_offer_id UUID REFERENCES procurement_offers(id) ON DELETE SET NULL,
+  listing_id UUID NOT NULL REFERENCES waste_listings(id) ON DELETE CASCADE,
+  plant_profile_id UUID NOT NULL REFERENCES plant_profiles(id) ON DELETE CASCADE,
+  procurement_requirement_id UUID REFERENCES procurement_requirements(id) ON DELETE SET NULL,
+  initiated_by_org_id UUID NOT NULL REFERENCES organizations(id),
+  initiated_by_user_id UUID NOT NULL REFERENCES users(id),
+  version INTEGER NOT NULL DEFAULT 1,
+  quantity_kg NUMERIC(12, 2) NOT NULL,
+  frequency frequency_type NOT NULL,
+  commercial_model commercial_model NOT NULL,
+  price_per_kg_inr NUMERIC(10, 2) NOT NULL DEFAULT 0,
+  collection_method collection_method NOT NULL,
+  transport_fee_inr NUMERIC(10, 2) NOT NULL DEFAULT 0,
+  transport_paid_by VARCHAR(16) NOT NULL DEFAULT 'PLANT',
+  contract_duration_days INTEGER NOT NULL DEFAULT 30,
+  quantity_tolerance_pct NUMERIC(5, 2) NOT NULL DEFAULT 10,
+  quality_requirements TEXT NOT NULL,
+  cancellation_conditions TEXT NOT NULL,
+  notes TEXT,
+  status offer_status NOT NULL DEFAULT 'PENDING',
+  expires_at TIMESTAMPTZ NOT NULL,
+  idempotency_key VARCHAR(128) UNIQUE,
+  responded_by_user_id UUID REFERENCES users(id),
+  responded_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_offers_thread ON procurement_offers(thread_id, version);
+
+CREATE TABLE IF NOT EXISTS supply_contracts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  contract_number VARCHAR(32) NOT NULL UNIQUE,
+  offer_id UUID NOT NULL UNIQUE REFERENCES procurement_offers(id),
+  supplier_profile_id UUID NOT NULL REFERENCES supplier_profiles(id),
+  plant_profile_id UUID NOT NULL REFERENCES plant_profiles(id),
+  listing_id UUID NOT NULL REFERENCES waste_listings(id),
+  category_id UUID NOT NULL REFERENCES feedstock_categories(id),
+  quantity_kg NUMERIC(12, 2) NOT NULL,
+  frequency frequency_type NOT NULL,
+  commercial_model commercial_model NOT NULL,
+  price_per_kg_inr NUMERIC(10, 2) NOT NULL DEFAULT 0,
+  collection_method collection_method NOT NULL,
+  transport_fee_inr NUMERIC(10, 2) NOT NULL DEFAULT 0,
+  transport_paid_by VARCHAR(16) NOT NULL DEFAULT 'PLANT',
+  contract_duration_days INTEGER NOT NULL,
+  quantity_tolerance_pct NUMERIC(5, 2) NOT NULL,
+  quality_requirements TEXT NOT NULL,
+  cancellation_conditions TEXT NOT NULL,
+  status contract_status NOT NULL DEFAULT 'ACTIVE',
+  confirmed_by_supplier_at TIMESTAMPTZ,
+  confirmed_by_plant_at TIMESTAMPTZ,
+  repeated_from_contract_id UUID REFERENCES supply_contracts(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

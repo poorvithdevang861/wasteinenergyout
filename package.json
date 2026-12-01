@@ -1,0 +1,18 @@
+{
+  "name": "biosetu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BioSetu — Supplier-First Organic Feedstock Marketplace (Pune / PCMC MVP)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=@biosetu/api run start:dev",
+    "dev:web": "npm --workspace=@biosetu/web run dev",
+    "build": "npm --workspace=@biosetu/shared run build && npm --workspace=@biosetu/api run build && npm --workspace=@biosetu/web run build",
+    "db:migrate": "npm --workspace=@biosetu/api run db:migrate",
+    "db:seed": "npm --workspace=@biosetu/api run db:seed",
+    "test": "npm --workspace=@biosetu/shared run test && npm --workspace=@biosetu/api run test && npm --workspace=@biosetu/web run test"
+  }
+}
