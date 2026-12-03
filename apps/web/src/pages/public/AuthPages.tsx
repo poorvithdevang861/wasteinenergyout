@@ -41,7 +41,7 @@ function MinimalAuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       className="relative min-h-screen bg-[#f7f4ee] bg-cover bg-center text-[#1f1b16] flex flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-10"
-      style={{ backgroundImage: "url('/login-dreamy-bg.jpg')" }}
+      style={{ backgroundImage: `url('${import.meta.env.BASE_URL}login-dreamy-bg.jpg')` }}
     >
       <div className="pointer-events-none fixed inset-0 bg-[#f7f4ee]/55 backdrop-blur-[2px]" />
       <div className="relative z-10 mb-6 flex flex-col items-center text-center">

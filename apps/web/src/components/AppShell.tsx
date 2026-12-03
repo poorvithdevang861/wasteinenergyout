@@ -119,7 +119,7 @@ export function AppShell({
     <div className="min-h-screen bg-[#fafafa] text-[#171717] flex">
       <aside
         className="relative hidden w-60 shrink-0 border-r border-black/[0.08] bg-[#fdfbf7] bg-cover bg-center lg:block"
-        style={{ backgroundImage: "url('/login-dreamy-bg.jpg')" }}
+        style={{ backgroundImage: `url('${import.meta.env.BASE_URL}login-dreamy-bg.jpg')` }}
       >
         <div className="pointer-events-none absolute inset-0 bg-[#fdfbf7]/82 backdrop-blur-[2px]" />
         <div className="relative z-10 sticky top-0 h-screen overflow-y-auto">{navContent}</div>
@@ -133,7 +133,7 @@ export function AppShell({
           />
           <aside
             className="relative z-10 w-64 bg-[#fdfbf7] bg-cover bg-center border-r border-black/[0.08] h-full overflow-y-auto"
-            style={{ backgroundImage: "url('/login-dreamy-bg.jpg')" }}
+            style={{ backgroundImage: `url('${import.meta.env.BASE_URL}login-dreamy-bg.jpg')` }}
           >
             <div className="pointer-events-none absolute inset-0 bg-[#fdfbf7]/85 backdrop-blur-[2px]" />
             <button

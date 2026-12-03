@@ -6,6 +6,7 @@ const webPort = Number(process.env.WEB_PORT ?? 5180);
 const apiPort = Number(process.env.PORT ?? 4100);
 
 export default defineConfig({
+  base: process.env.VITE_BASE_PATH ?? '/',
   plugins: [react(), tailwindcss()],
   server: {
     port: webPort,
